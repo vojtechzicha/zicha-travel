@@ -96,6 +96,9 @@ export function PlanningView({
     null,
   )
   const [extraPlaceId, setExtraPlaceId] = useState<number | null>(null)
+  // the vote dialog opened from "Víš o jiném místě?" by somebody who
+  // isn't in the trip yet: the suggestion fields start open
+  const [voteWithProposal, setVoteWithProposal] = useState(false)
   const [deleting, setDeleting] = useState<{ id: number; busy: boolean; failed: boolean } | null>(
     null,
   )
@@ -713,13 +716,26 @@ export function PlanningView({
                 </p>
                 <button
                   type="button"
-                  onClick={() =>
-                    planning.canPropose ? setProposing({ editing: null }) : setDialogOpen(true)
-                  }
+                  onClick={() => {
+                    if (planning.canPropose) {
+                      setProposing({ editing: null })
+                    } else {
+                      setVoteWithProposal(true)
+                      setDialogOpen(true)
+                    }
+                  }}
                   className="mt-1 rounded-xl border-2 border-primary text-primary-dark dark:text-primary-light hover:bg-primary/[0.06] text-sm font-bold px-5 py-2.5 transition-colors"
                 >
-                  {planning.canPropose ? t('places.addButton') : t('cta.button')}
+                  {planning.canPropose ? t('places.addButton') : t('places.addVoteButton')}
                 </button>
+                {!viewer.authenticated && (
+                  <div className="text-xs text-gray-500 dark:text-slate-400">
+                    {t('places.signInHint')}{' '}
+                    <a href={loginHref} className="font-semibold text-gray-700 dark:text-slate-200 underline underline-offset-2">
+                      {t('places.signIn')}
+                    </a>
+                  </div>
+                )}
               </div>
             </div>
           </>
@@ -871,9 +887,12 @@ export function PlanningView({
               ...(extraPlaceId != null ? [extraPlaceId] : []),
             ]),
           ]}
+          initialProposal={fallbackIntent?.proposal ?? null}
+          startWithProposal={voteWithProposal}
           onClose={() => {
             setDialogOpen(false)
             setExtraPlaceId(null)
+            setVoteWithProposal(false)
           }}
           onVoted={onDataChanged}
         />

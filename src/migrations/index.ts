@@ -3,6 +3,7 @@ import * as migration_20261101_114141_production_alignment from './20261101_1141
 import * as migration_20261114_093448_claude_connector from './20261114_093448_claude_connector';
 import * as migration_20261129_092811_accommodation_photos_coords from './20261129_092811_accommodation_photos_coords';
 import * as migration_20261129_102838_accommodation_proposed_by from './20261129_102838_accommodation_proposed_by';
+import * as migration_20261129_135810_pending_vote_proposal from './20261129_135810_pending_vote_proposal';
 
 export const migrations = [
   {
@@ -28,6 +29,11 @@ export const migrations = [
   {
     up: migration_20261129_102838_accommodation_proposed_by.up,
     down: migration_20261129_102838_accommodation_proposed_by.down,
-    name: '20261129_102838_accommodation_proposed_by'
+    name: '20261129_102838_accommodation_proposed_by',
+  },
+  {
+    up: migration_20261129_135810_pending_vote_proposal.up,
+    down: migration_20261129_135810_pending_vote_proposal.down,
+    name: '20261129_135810_pending_vote_proposal'
   },
 ];

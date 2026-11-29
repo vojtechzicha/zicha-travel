@@ -64,6 +64,7 @@ One row per candidate cottage.
 | `photos`       | upload hasMany → media            | more photos; a tap on the card opens the cover + these in the lightbox (swipe on phones) |
 | `lat`, `lng`   | number                            | pin on the planning map (both or neither) |
 | `proposedBy`   | relationship → participants (maxDepth 0) | who suggested it from the page; empty = admin-entered |
+| `dateOptions`  | relationship hasMany → trip-date-options | dates the place is available; **empty = all dates** |
 
 ### "Navrhnout ubytování" — voters suggest places
 
@@ -112,7 +113,37 @@ vote dialog with the new place ticked). People who can't suggest yet get
 "Nejdřív hlasuj" and the vote button instead. Cards show "Navrhuje Katka"
 / "Tvůj tip" and, for the proposer and admins, Upravit · Smazat (inline
 confirm that says how many votes the place has).
-| `dateOptions`  | relationship hasMany → trip-date-options | dates the place is available; **empty = all dates** |
+
+**People not in the trip yet suggest WITH their vote.** For them the card
+reads "Navrhni ho rovnou s hlasem" with "Hlasovat a navrhnout" (plus a
+sign-in link for anonymous visitors), which opens the vote dialog with the
+"Navrhnout jiné místo" fields already open in the places step (the step
+shows even when the poll has no cottages yet). The suggestion travels in
+the `/api/trip-votes/submit` body as `proposal` and takes the vote's own
+trust path:
+
+- signed in → `recordVote` creates the option at once (rate-limited like
+  `/propose`);
+- email → stored on the pending row (`PendingVotes.proposal` group:
+  name, url, locationNote, description; a re-submission without one
+  clears it) and created only when the vote is confirmed;
+- OAuth → rides the `oauth-vote-intent` cookie (re-checked on the way
+  back; a token over `VOTE_INTENT_MAX_TOKEN_LENGTH` is refused with
+  `proposal-too-long`, since browsers drop cookies over 4 KB silently).
+
+The option is created in ONE place, `writeVote`, under the (account,
+chata) lock and in the vote's transaction, so the five confirmation paths
+can't create it twice: a place the poll already has (same link or name)
+is just ticked when free on the picked dates, a full poll drops the
+suggestion, and a problem with the suggestion never costs the vote.
+`proposalCreated` gates the admin email (sent after commit, with the vote
+email). An untrusted row (account that already existed) creates nothing
+on an ordinary sign-in; discarding it leaves nothing. The confirm email
+names the place only, never its text or link (the address was typed by
+the submitter), and drops even the name when it looks like a link; the
+`/votes/confirm` card shows the whole suggestion. Retention and user
+deletion remove pending rows whole; the export lists the suggestion with
+the account's pending votes. Privacy policy v10.
 
 ### TripVotes (`trip-votes`)
 

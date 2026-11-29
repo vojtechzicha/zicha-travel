@@ -2,7 +2,13 @@ import crypto from 'crypto'
 import { APIError, type CollectionConfig, type Where } from 'payload'
 import { canManageChata, chataScopedAccess, isSuperadmin, refId } from '../lib/access'
 import { NextResponse } from 'next/server'
-import { normalizeVoterName, resolveVoter, validateVoteSelection } from '../lib/planning'
+import {
+  normalizeVoterName,
+  parseVoteProposal,
+  proposalForStorage,
+  resolveVoter,
+  validateVoteSelection,
+} from '../lib/planning'
 import { requestOrigin, sendSuperadminNotice } from '../lib/auth/magicLink'
 import {
   OAUTH_PROVIDER_IDS,
@@ -14,6 +20,7 @@ import { sessionCookieDomain } from '../lib/auth/session'
 import {
   VOTE_CONFIRM_TTL_DAYS,
   VOTE_INTENT_COOKIE,
+  VOTE_INTENT_MAX_TOKEN_LENGTH,
   VOTE_INTENT_TTL_MINUTES,
   signVoteIntentToken,
 } from '../lib/pendingVotes'
@@ -164,9 +171,25 @@ export const TripVotes: CollectionConfig = {
         if (dateOptionIds == null || accommodationOptionIds == null) {
           return Response.json({ error: 'invalid-selection' }, { status: 400 })
         }
+        // "Navrhnout jiné místo": a place suggested along with the vote. It
+        // becomes an option when the vote is recorded (right away when
+        // signed in, at confirmation otherwise) — see recordVote
+        const parsedProposal = parseVoteProposal(body.proposal)
+        if (!parsedProposal.ok) {
+          return Response.json({ error: `proposal-${parsedProposal.error}` }, { status: 400 })
+        }
+        const proposal = parsedProposal.value
 
         // ── signed-in: record the vote right away ──
         if (req.user) {
+          if (proposal) {
+            // same budget as the page's own "Navrhnout ubytování"
+            const limit = checkRateLimit(
+              `accommodation-propose:user:${req.user.id}`,
+              RATE_LIMITS.accommodationProposalPerUser,
+            )
+            if (!limit.allowed) return rateLimitResponse(limit)
+          }
           const result = await recordVote(req.payload, {
             chataId,
             user: req.user,
@@ -178,6 +201,7 @@ export const TripVotes: CollectionConfig = {
               : null,
             dateOptionIds,
             accommodationOptionIds,
+            proposal,
           })
           if (!result.ok) {
             return Response.json({ error: result.error }, { status: statusFor(result.error) })
@@ -284,6 +308,20 @@ export const TripVotes: CollectionConfig = {
           }
           const returnTo =
             typeof body.returnTo === 'string' && body.returnTo.startsWith('/') ? body.returnTo : '/'
+          const intentToken = signVoteIntentToken(
+            {
+              chataId,
+              name,
+              dateOptionIds,
+              accommodationOptionIds,
+              proposal: proposal ? proposalForStorage(proposal) : null,
+            },
+            secret,
+          )
+          if (intentToken.length > VOTE_INTENT_MAX_TOKEN_LENGTH) {
+            // would not survive as a cookie: ask for a shorter suggestion
+            return Response.json({ error: 'proposal-too-long' }, { status: 400 })
+          }
           const response = NextResponse.json({
             ok: true,
             mode: 'oauth',
@@ -293,7 +331,7 @@ export const TripVotes: CollectionConfig = {
           // even when the vote was cast on a chata subdomain
           response.cookies.set(
             VOTE_INTENT_COOKIE,
-            signVoteIntentToken({ chataId, name, dateOptionIds, accommodationOptionIds }, secret),
+            intentToken,
             {
               httpOnly: true,
               path: '/',
@@ -383,6 +421,7 @@ export const TripVotes: CollectionConfig = {
           name,
           dateOptionIds,
           accommodationOptionIds,
+          proposal,
           source: 'email',
           autoConfirm,
           linkExpiresAt: new Date(

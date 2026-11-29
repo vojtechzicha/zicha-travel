@@ -274,6 +274,14 @@ export async function exportParticipantBundle(payload: Payload, participantId: n
         status: row.status,
         dateOptionIds: (row.dates ?? []).map((ref) => Number(refId(ref))),
         accommodationOptionIds: (row.accommodations ?? []).map((ref) => Number(refId(ref))),
+        proposal: row.proposal?.name
+          ? {
+              name: row.proposal.name,
+              url: row.proposal.url ?? null,
+              locationNote: row.proposal.locationNote ?? null,
+              description: row.proposal.description ?? null,
+            }
+          : null,
         source: row.source ?? null,
         createdAt: row.createdAt,
         confirmedAt: row.confirmedAt ?? null,

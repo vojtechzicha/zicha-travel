@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken'
+import { proposalFromStorage, type StoredProposal } from './planning'
 
 // Signed tokens of the pending-vote flow ("Nepotvrzené hlasy" —
 // docs/PRD-planovani.md). Two kinds, both bound to a purpose so a session
@@ -63,7 +64,14 @@ export interface VoteIntent {
   name: string
   dateOptionIds: number[]
   accommodationOptionIds: number[]
+  /** a place suggested with the vote ("Navrhnout jiné místo") */
+  proposal?: StoredProposal | null
 }
+
+/** Browsers silently drop cookies over 4 KB (name and attributes count
+ *  too): a longer intent must be refused up front, or the vote would
+ *  vanish during the sign-in. */
+export const VOTE_INTENT_MAX_TOKEN_LENGTH = 3600
 
 export function signVoteIntentToken(intent: VoteIntent, secret: string): string {
   return jwt.sign({ ...intent, purpose: 'vote-intent' }, secret, {
@@ -86,11 +94,25 @@ export function verifyVoteIntentToken(token: string, secret: string): VoteIntent
     ) {
       return null
     }
+    // the suggestion is re-checked like any input; a malformed one is
+    // dropped, the vote itself still counts
+    const proposal =
+      decoded.proposal != null && typeof decoded.proposal === 'object'
+        ? proposalFromStorage(decoded.proposal as Partial<StoredProposal>)
+        : null
     return {
       chataId: decoded.chataId,
       name: decoded.name,
       dateOptionIds: decoded.dateOptionIds,
       accommodationOptionIds: decoded.accommodationOptionIds,
+      proposal: proposal
+        ? {
+            name: proposal.name,
+            url: proposal.url,
+            locationNote: proposal.locationNote,
+            description: proposal.description,
+          }
+        : null,
     }
   } catch {
     return null

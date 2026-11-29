@@ -67,7 +67,25 @@ describe('vote intent tokens (OAuth round trip)', () => {
   }
 
   it('round-trips the whole selection', () => {
-    expect(verifyVoteIntentToken(signVoteIntentToken(intent, secret), secret)).toEqual(intent)
+    expect(verifyVoteIntentToken(signVoteIntentToken(intent, secret), secret)).toEqual({
+      ...intent,
+      proposal: null,
+    })
+  })
+
+  it('carries a suggested place, re-checked on the way back', () => {
+    const proposal = { name: 'Chata u lesa', url: 'https://booking.com/x', locationNote: null, description: 'Sauna.' }
+    expect(
+      verifyVoteIntentToken(signVoteIntentToken({ ...intent, proposal }, secret), secret)?.proposal,
+    ).toEqual(proposal)
+    // a forged script link is dropped, the vote itself survives
+    const forged = jwt.sign(
+      { ...intent, proposal: { ...proposal, url: 'javascript:alert(1)' }, purpose: 'vote-intent' },
+      secret,
+    )
+    const verified = verifyVoteIntentToken(forged, secret)
+    expect(verified?.dateOptionIds).toEqual([2])
+    expect(verified?.proposal).toBeNull()
   })
 
   it('is short-lived and purpose-bound', () => {
@@ -167,5 +185,38 @@ describe('voteAdminNotificationEmail', () => {
     expect(mail.html).not.toContain('<strong>David <N.></strong>')
     expect(mail.html).toContain('bez preference')
     expect(mail.text).toContain('bez preference')
+  })
+})
+
+describe('voteConfirmEmail with a suggested place', () => {
+  const base = {
+    link: 'https://zicha.travel/votes/confirm?token=t',
+    chataName: 'Polsko',
+    voterName: 'Eva',
+    dates: ['3.–13. 7.'],
+    places: [],
+    ttlDays: 7,
+  }
+
+  it('names the place, escaped, and nothing else of it', () => {
+    const cs = voteConfirmEmail('cs', { ...base, proposalName: 'Chata <b>u lesa</b>' })
+    expect(cs.text).toContain('Navrhuješ i ubytování: Chata <b>u lesa</b>')
+    expect(cs.html).toContain('Chata &lt;b&gt;u lesa&lt;/b&gt;')
+    expect(voteConfirmEmail('en', { ...base, proposalName: 'Willa' }).text).toContain(
+      'You also suggested a place: Willa',
+    )
+  })
+
+  it('never repeats a name that looks like a link', () => {
+    for (const name of ['https://evil.example/login', 'www.evil.cz', 'evil.cz/prihlaseni']) {
+      const email = voteConfirmEmail('cs', { ...base, proposalName: name })
+      expect(email.text).not.toContain(name)
+      expect(email.html).not.toContain(name)
+      expect(email.text).toContain('Navrhuješ i jedno ubytování.')
+    }
+  })
+
+  it('says nothing about a suggestion when there is none', () => {
+    expect(voteConfirmEmail('cs', base).text).not.toContain('Navrhuješ')
   })
 })

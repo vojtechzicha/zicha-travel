@@ -7,11 +7,13 @@ import { accommodationProposalAdminEmail } from '../lib/planningVoteEmail'
 import {
   MAX_ACCOMMODATION_OPTIONS,
   canEditAccommodation,
+  existingProposalMatch,
   parseAccommodationProposal,
   type AccommodationProposalInput,
 } from '../lib/planning'
 import { RATE_LIMITS, checkRateLimit, rateLimitResponse } from '../lib/rateLimit'
 import { claimDecisionMakers } from './claimRequests'
+import { withAccommodationLock } from './accommodationLock'
 
 // "Navrhnout ubytování" (docs/PRD-planovani.md): while a chata is in
 // planning, its participants suggest places of their own next to the ones
@@ -59,7 +61,7 @@ async function planningContext(req: PayloadRequest, chataId: number) {
   return { chata, participants: participants.docs, own, canManage }
 }
 
-async function chataOptions(payload: Payload, chataId: number) {
+async function chataOptions(payload: Payload, chataId: number, req?: PayloadRequest) {
   const [dates, places] = await Promise.all([
     payload.find({
       collection: 'trip-date-options',
@@ -67,6 +69,7 @@ async function chataOptions(payload: Payload, chataId: number) {
       limit: 100,
       depth: 0,
       overrideAccess: true,
+      req,
     }),
     payload.find({
       collection: 'trip-accommodation-options',
@@ -74,6 +77,7 @@ async function chataOptions(payload: Payload, chataId: number) {
       limit: 200,
       depth: 0,
       overrideAccess: true,
+      req,
     }),
   ])
   return { dateIds: dates.docs.map((d) => d.id), places: places.docs }
@@ -86,11 +90,7 @@ function duplicateOf(
   value: AccommodationProposalInput,
   exceptId?: number,
 ): number | null {
-  const sameName = (a: string) => a.trim().toLowerCase() === value.name.toLowerCase()
-  const hit = places.find(
-    (p) => p.id !== exceptId && ((value.url != null && p.url === value.url) || sameName(p.name)),
-  )
-  return hit?.id ?? null
+  return existingProposalMatch(places, value, exceptId)?.id ?? null
 }
 
 const fields = (value: AccommodationProposalInput) => ({
@@ -150,22 +150,33 @@ export const proposeAccommodationEndpoint: Endpoint = {
     if (ctx.chata.planningEnabled !== true) return error('planning-closed', 409)
     if (!ctx.canManage && ctx.own.length === 0) return error('not-participant', 403)
 
-    const { dateIds, places } = await chataOptions(req.payload, chataId)
-    const parsed = parseAccommodationProposal(body, dateIds)
-    if (!parsed.ok) return error(parsed.error, 400)
-    const duplicate = duplicateOf(places, parsed.value)
-    if (duplicate != null) {
-      return Response.json({ error: 'duplicate', id: duplicate }, { status: 409 })
-    }
-    if (places.length >= MAX_ACCOMMODATION_OPTIONS) return error('too-many', 409)
-
     const proposedBy = ctx.own[0] ?? null
-    const created = await req.payload.create({
-      collection: 'trip-accommodation-options',
-      data: { chata: chataId, proposedBy, ...fields(parsed.value) },
-      depth: 0,
-      overrideAccess: true,
+    // read, check and create under the chata's places lock: two people
+    // suggesting at once must not both pass the duplicate and cap checks
+    const outcome = await withAccommodationLock(req.payload, chataId, async (txReq) => {
+      const { dateIds, places } = await chataOptions(req.payload, chataId, txReq)
+      const parsed = parseAccommodationProposal(body, dateIds)
+      if (!parsed.ok) return { ok: false as const, response: error(parsed.error, 400) }
+      const duplicate = duplicateOf(places, parsed.value)
+      if (duplicate != null) {
+        return {
+          ok: false as const,
+          response: Response.json({ error: 'duplicate', id: duplicate }, { status: 409 }),
+        }
+      }
+      if (places.length >= MAX_ACCOMMODATION_OPTIONS) {
+        return { ok: false as const, response: error('too-many', 409) }
+      }
+      const created = await req.payload.create({
+        collection: 'trip-accommodation-options',
+        data: { chata: chataId, proposedBy, ...fields(parsed.value) },
+        depth: 0,
+        overrideAccess: true,
+        req: txReq,
+      })
+      return { ok: true as const, id: created.id, value: parsed.value }
     })
+    if (!outcome.ok) return outcome.response
 
     const notify = () =>
       notifyAdminsOfProposal(req.payload, {
@@ -173,14 +184,14 @@ export const proposeAccommodationEndpoint: Endpoint = {
         proposerUserId: req.user!.id,
         proposerName:
           ctx.participants.find((p) => p.id === proposedBy)?.name ?? req.user?.name ?? '',
-        value: parsed.value,
+        value: outcome.value,
       })
     try {
       after(notify)
     } catch {
       await notify()
     }
-    return Response.json({ ok: true, id: created.id })
+    return Response.json({ ok: true, id: outcome.id })
   },
 }
 
@@ -191,23 +202,26 @@ export const updateProposalEndpoint: Endpoint = {
     const found = await editableOption(req)
     if (!found.ok) return found.response
     const body = await readBody(req)
-    const { dateIds, places } = await chataOptions(req.payload, found.chataId)
-    const parsed = parseAccommodationProposal(body, dateIds)
-    if (!parsed.ok) return error(parsed.error, 400)
-    const duplicate = duplicateOf(places, parsed.value, found.option.id)
-    if (duplicate != null) {
-      return Response.json({ error: 'duplicate', id: duplicate }, { status: 409 })
-    }
-    // no dates in the request = leave the stored availability alone
-    const { dateOptions, ...rest } = fields(parsed.value)
-    await req.payload.update({
-      collection: 'trip-accommodation-options',
-      id: found.option.id,
-      data: body.dateOptionIds === undefined ? rest : { ...rest, dateOptions },
-      depth: 0,
-      overrideAccess: true,
+    return withAccommodationLock(req.payload, found.chataId, async (txReq) => {
+      const { dateIds, places } = await chataOptions(req.payload, found.chataId, txReq)
+      const parsed = parseAccommodationProposal(body, dateIds)
+      if (!parsed.ok) return error(parsed.error, 400)
+      const duplicate = duplicateOf(places, parsed.value, found.option.id)
+      if (duplicate != null) {
+        return Response.json({ error: 'duplicate', id: duplicate }, { status: 409 })
+      }
+      // no dates in the request = leave the stored availability alone
+      const { dateOptions, ...rest } = fields(parsed.value)
+      await req.payload.update({
+        collection: 'trip-accommodation-options',
+        id: found.option.id,
+        data: body.dateOptionIds === undefined ? rest : { ...rest, dateOptions },
+        depth: 0,
+        overrideAccess: true,
+        req: txReq,
+      })
+      return Response.json({ ok: true, id: found.option.id })
     })
-    return Response.json({ ok: true, id: found.option.id })
   },
 }
 
@@ -232,7 +246,7 @@ export const deleteProposalEndpoint: Endpoint = {
  * own account. Best-effort like the vote heads-up: a lost email never
  * loses the suggestion.
  */
-async function notifyAdminsOfProposal(
+export async function notifyAdminsOfProposal(
   payload: Payload,
   args: {
     chataId: number

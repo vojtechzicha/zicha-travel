@@ -7,8 +7,14 @@ import type { AppLocale } from '../i18n/config'
 import { refId } from '../lib/access'
 import { sendAppEmail } from '../lib/email'
 import {
+  MAX_ACCOMMODATION_OPTIONS,
+  accommodationAvailableFor,
   describeVoteSelection,
+  existingProposalMatch,
+  proposalForStorage,
+  proposalFromStorage,
   resolveVoter,
+  type AccommodationProposalInput,
   validateVoteSelection,
   type PendingVoteIntent,
   type PendingVoteIssue,
@@ -17,6 +23,8 @@ import {
 import { VOTE_CONFIRM_TTL_DAYS, signVoteConfirmToken } from '../lib/pendingVotes'
 import { voteAdminNotificationEmail, voteConfirmEmail } from '../lib/planningVoteEmail'
 import { claimDecisionMakers } from './claimRequests'
+import { notifyAdminsOfProposal } from './accommodationProposals'
+import { lockChataAccommodations, transactionSession } from './accommodationLock'
 
 // Server-side plumbing of planning votes (docs/PRD-planovani.md): the one
 // place a vote is written (`recordVote`), the pending rows anonymous votes
@@ -40,19 +48,14 @@ export type RecordVoteResult =
       created: boolean
       /** false when the participant already had a vote and this replaced it */
       voteCreated: boolean
+      /** a suggested place was added to the poll by THIS call (not a
+       *  duplicate, not a repeat confirmation): only then admins hear of it */
+      proposalCreated: boolean
+      /** the places the stored vote ended up with (a suggestion included) */
+      accommodationOptionIds: number[]
     }
   | { ok: false; error: RecordVoteError }
 
-type DbSession = { execute?: (q: unknown) => Promise<unknown> } | undefined
-
-/** The drizzle session of a Payload transaction, for raw locking SQL. */
-function transactionSession(payload: Payload, tid: number | string): DbSession {
-  return (
-    payload.db as unknown as {
-      sessions?: Record<string, { db?: DbSession }>
-    }
-  ).sessions?.[String(tid)]?.db
-}
 
 /**
  * Run `fn` inside one transaction that holds an advisory lock on
@@ -66,6 +69,8 @@ async function withVoteLock<T>(
   userId: number | string,
   chataId: number,
   fn: (req: PayloadRequest) => Promise<T>,
+  /** also hold the chata's places lock (a suggestion rides on the vote) */
+  lockAccommodations = false,
 ): Promise<T> {
   const tid = await payload.db.beginTransaction()
   if (tid == null) throw new Error('Transactions unavailable')
@@ -77,6 +82,7 @@ async function withVoteLock<T>(
         sql`SELECT pg_advisory_xact_lock(hashtext(${`vote:${userId}:${chataId}`}))`,
       )
     }
+    if (lockAccommodations) await lockChataAccommodations(payload, tid, chataId)
     const result = await fn(req)
     await payload.db.commitTransaction(tid)
     return result
@@ -96,6 +102,7 @@ async function writeVote(
     participantId?: number | null
     dateOptionIds: number[]
     accommodationOptionIds: number[]
+    proposal?: AccommodationProposalInput | null
   },
 ): Promise<RecordVoteResult> {
   const { chataId, user } = args
@@ -182,6 +189,43 @@ async function writeVote(
       created = true
     }
 
+    // A place suggested with the vote ("Navrhnout jiné místo"): created
+    // here, under the lock and in the same transaction, so every
+    // confirmation path agrees and a repeat finds it instead of adding it
+    // twice. A problem with the suggestion never costs the vote: one the
+    // poll already has is just ticked (when free on the picked dates), a
+    // full poll drops it.
+    const accommodationOptionIds = [...args.accommodationOptionIds]
+    let proposalCreated = false
+    if (args.proposal) {
+      const match = existingProposalMatch(accommodations.docs, args.proposal)
+      if (match) {
+        const free = accommodationAvailableFor(
+          { dateOptionIds: (match.dateOptions || []).map((ref) => Number(refId(ref))) },
+          args.dateOptionIds,
+        )
+        if (free) accommodationOptionIds.push(match.id)
+      } else if (accommodations.totalDocs < MAX_ACCOMMODATION_OPTIONS) {
+        const option = await payload.create({
+          collection: 'trip-accommodation-options',
+          data: {
+            chata: chataId,
+            proposedBy: participantId,
+            name: args.proposal.name,
+            url: args.proposal.url,
+            locationNote: args.proposal.locationNote,
+            description: args.proposal.description,
+            dateOptions: args.proposal.dateOptionIds,
+          },
+          overrideAccess: true,
+          depth: 0,
+          req,
+        })
+        accommodationOptionIds.push(option.id)
+        proposalCreated = true
+      }
+    }
+
     const existingVote = await payload.find({
       collection: 'trip-votes',
       where: { participant: { equals: participantId } },
@@ -194,7 +238,7 @@ async function writeVote(
       chata: chataId,
       participant: participantId,
       dates: args.dateOptionIds,
-      accommodations: args.accommodationOptionIds,
+      accommodations: [...new Set(accommodationOptionIds)],
     }
     let voteId: number
     let voteCreated = false
@@ -251,8 +295,16 @@ async function writeVote(
       })
     }
 
-    return { ok: true, voteId, participantId, created, voteCreated }
-  })
+    return {
+      ok: true,
+      voteId,
+      participantId,
+      created,
+      voteCreated,
+      proposalCreated,
+      accommodationOptionIds: voteData.accommodations,
+    }
+  }, args.proposal != null)
 }
 
 /**
@@ -276,19 +328,35 @@ export async function recordVote(
     participantId?: number | null
     dateOptionIds: number[]
     accommodationOptionIds: number[]
+    proposal?: AccommodationProposalInput | null
   },
 ): Promise<RecordVoteResult> {
   const result = await writeVote(payload, args)
   if (result.ok) {
-    const notify = () =>
-      notifyAdminsOfVote(payload, {
+    const proposal = args.proposal
+    const notifyProposal = async () => {
+      if (!result.proposalCreated || !proposal) return
+      const participant = await payload
+        .findByID({ collection: 'participants', id: result.participantId, depth: 0, overrideAccess: true })
+        .catch(() => null)
+      await notifyAdminsOfProposal(payload, {
+        chataId: args.chataId,
+        proposerUserId: args.user.id,
+        proposerName: participant?.name ?? '',
+        value: proposal,
+      })
+    }
+    const notify = async () => {
+      await notifyProposal()
+      await notifyAdminsOfVote(payload, {
         chataId: args.chataId,
         voterUserId: args.user.id,
         participantId: result.participantId,
         updated: !result.voteCreated,
         dateOptionIds: args.dateOptionIds,
-        accommodationOptionIds: args.accommodationOptionIds,
+        accommodationOptionIds: result.accommodationOptionIds,
       })
+    }
     try {
       // Off the request path: `after` runs the callback once the response
       // is sent (backed by waitUntil on Vercel, so the emails still go
@@ -419,6 +487,8 @@ export async function upsertPendingVote(
     dateOptionIds: number[]
     accommodationOptionIds: number[]
     source: PendingVoteSource
+    /** a place suggested with the vote; null clears an earlier one */
+    proposal?: AccommodationProposalInput | null
     /** any sign-in may record it (account created by this submission, or
      *  same-browser OAuth intent); false = the holder must look first */
     autoConfirm: boolean
@@ -444,6 +514,7 @@ export async function upsertPendingVote(
     name: args.name,
     dates: args.dateOptionIds,
     accommodations: args.accommodationOptionIds,
+    proposal: proposalForStorage(args.proposal ?? null),
     source: args.source,
     issue: null,
     autoConfirm: args.autoConfirm,
@@ -573,6 +644,9 @@ export async function sendVoteConfirmEmail(
       voterName: args.row.name,
       dates: summary.dates,
       places: summary.places,
+      // only the name: this email goes to an address the submitter typed,
+      // so it must not carry their free text or a link of theirs
+      proposalName: args.row.proposal?.name ?? null,
       ttlDays: VOTE_CONFIRM_TTL_DAYS,
     }),
   })
@@ -639,6 +713,7 @@ export async function confirmPendingVotesForUser(
       name: row.name,
       dateOptionIds: (row.dates || []).map((ref) => Number(refId(ref))),
       accommodationOptionIds: (row.accommodations || []).map((ref) => Number(refId(ref))),
+      proposal: proposalFromStorage(row.proposal),
     })
     if (result.ok) {
       summary.confirmed++
@@ -686,6 +761,7 @@ export async function pendingVoteIntentFor(
     name: row.name,
     dateOptionIds: (row.dates || []).map((ref) => Number(refId(ref))),
     accommodationOptionIds: (row.accommodations || []).map((ref) => Number(refId(ref))),
+    proposal: row.proposal?.name ? proposalForStorage(proposalFromStorage(row.proposal)) : null,
     issue: (row.issue as PendingVoteIssue | null | undefined) ?? null,
     needsApproval: row.autoConfirm !== true,
   }

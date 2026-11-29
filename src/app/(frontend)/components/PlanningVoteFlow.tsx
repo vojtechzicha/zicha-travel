@@ -3,9 +3,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { Check, Mail, Send, X } from 'lucide-react'
+import { Check, Mail, Plus, Send, X } from 'lucide-react'
 import {
+  PROPOSAL_LIMITS,
   accommodationAvailableFor,
+  suggestNameFromListingUrl,
+  type StoredProposal,
   type PendingVoteIssue,
   type PlanningPayload,
 } from '@/lib/planning'
@@ -42,10 +45,18 @@ interface PlanningVoteFlowProps {
   initialIssue?: PendingVoteIssue | null
   initialDateIds: number[]
   initialAccommodationIds: number[]
+  /** a place suggested with an earlier, unconfirmed vote */
+  initialProposal?: StoredProposal | null
+  /** open with the "Navrhnout jiné místo" fields already showing (the
+   *  "Víš o jiném místě?" card for people who aren't in the trip yet) */
+  startWithProposal?: boolean
   onClose: () => void
   /** reload the chata payload after a signed-in vote landed */
   onVoted: () => Promise<void> | void
 }
+
+const PROPOSAL_INPUT =
+  'w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400 dark:bg-white/[0.06] dark:border-white/[0.15] dark:text-gray-100 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary'
 
 type Confirmation = { kind: 'email'; email: string; emailSent: boolean } | { kind: 'saved' }
 
@@ -61,6 +72,8 @@ export function PlanningVoteFlow({
   initialIssue = null,
   initialDateIds,
   initialAccommodationIds,
+  initialProposal = null,
+  startWithProposal = false,
   onClose,
   onVoted,
 }: PlanningVoteFlowProps) {
@@ -85,6 +98,26 @@ export function PlanningVoteFlow({
       return place ? accommodationAvailableFor(place, dates) : false
     })
   })
+  // "Navrhnout jiné místo": a place of their own, sent with the vote and
+  // added to the poll when the vote is recorded
+  const [proposalOpen, setProposalOpen] = useState(startWithProposal || initialProposal?.name != null)
+  const [proposal, setProposal] = useState({
+    url: initialProposal?.url ?? '',
+    name: initialProposal?.name ?? '',
+    locationNote: initialProposal?.locationNote ?? '',
+    description: initialProposal?.description ?? '',
+  })
+  const [suggestedName, setSuggestedName] = useState<string | null>(null)
+  const setProposalUrl = (url: string) => {
+    const guess = suggestNameFromListingUrl(url)
+    setProposal((p) => {
+      const replaceName = guess && (p.name.trim() === '' || p.name === suggestedName)
+      return { ...p, url, name: replaceName ? guess : p.name }
+    })
+    if (guess) setSuggestedName(guess)
+  }
+  const proposalFilled =
+    proposalOpen && Object.values(proposal).some((value) => value.trim() !== '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(() =>
     initialIssue ? t(`dialog.pendingIssue.${initialIssue}`) : null,
@@ -165,6 +198,9 @@ export function PlanningVoteFlow({
       'accommodation-unavailable',
       'planning-closed',
       'invalid-provider',
+      'proposal-name-required',
+      'proposal-invalid-url',
+      'proposal-too-long',
     ]
     if (code && known.includes(code)) return t(`dialog.errors.${code}`)
     if (status === 429) return t('dialog.errors.rate-limited')
@@ -181,6 +217,10 @@ export function PlanningVoteFlow({
     }
     if (needsName && !name.trim()) {
       setError(t('dialog.errors.name-required'))
+      return
+    }
+    if (proposalFilled && !proposal.name.trim()) {
+      setError(t('dialog.errors.proposal-name-required'))
       return
     }
     if (needsContact) {
@@ -203,6 +243,7 @@ export function PlanningVoteFlow({
           chataId: chata.id,
           dateOptionIds: selectedDates,
           accommodationOptionIds: selectedPlaces,
+          ...(proposalFilled ? { proposal } : {}),
           ...(needsName ? { name: name.trim() } : {}),
           ...(participantId != null ? { participantId } : {}),
           ...(needsContact
@@ -403,9 +444,9 @@ export function PlanningVoteFlow({
           </div>
         </div>
 
-        {/* Step: places */}
-        {planning.accommodations.length > 0 && (
-          <div className="flex flex-col gap-3">
+        {/* Step: places (shown even with no cottages yet: a suggestion
+            can be the first one) */}
+        <div className="flex flex-col gap-3">
             {sectionHeader(3, t('dialog.stepPlaces'), t('dialog.stepPlacesHint'))}
             <div className="flex flex-col gap-2.5">
               {planning.accommodations.map((place) => {
@@ -468,8 +509,74 @@ export function PlanningVoteFlow({
                 )
               })}
             </div>
+            {proposalOpen ? (
+              <div className="rounded-[14px] border-2 border-dashed border-primary/40 px-4 py-3.5 flex flex-col gap-2.5">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-sm font-bold text-gray-900 dark:text-gray-100">
+                    {t('dialog.proposal.title')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setProposalOpen(false)}
+                    className="text-xs font-semibold text-gray-500 dark:text-slate-400 hover:underline underline-offset-2"
+                  >
+                    {t('dialog.proposal.cancel')}
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  inputMode="url"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  aria-label={t('dialog.proposal.urlLabel')}
+                  placeholder={t('dialog.proposal.urlPlaceholder')}
+                  value={proposal.url}
+                  maxLength={PROPOSAL_LIMITS.url}
+                  onChange={(e) => setProposalUrl(e.target.value)}
+                  className={PROPOSAL_INPUT}
+                />
+                <input
+                  type="text"
+                  aria-label={t('dialog.proposal.nameLabel')}
+                  placeholder={t('dialog.proposal.namePlaceholder')}
+                  value={proposal.name}
+                  maxLength={PROPOSAL_LIMITS.name}
+                  onChange={(e) => setProposal((p) => ({ ...p, name: e.target.value }))}
+                  className={PROPOSAL_INPUT}
+                />
+                <input
+                  type="text"
+                  aria-label={t('dialog.proposal.whereLabel')}
+                  placeholder={t('dialog.proposal.wherePlaceholder')}
+                  value={proposal.locationNote}
+                  maxLength={PROPOSAL_LIMITS.locationNote}
+                  onChange={(e) => setProposal((p) => ({ ...p, locationNote: e.target.value }))}
+                  className={PROPOSAL_INPUT}
+                />
+                <textarea
+                  rows={2}
+                  aria-label={t('dialog.proposal.whyLabel')}
+                  placeholder={t('dialog.proposal.whyPlaceholder')}
+                  value={proposal.description}
+                  maxLength={PROPOSAL_LIMITS.description}
+                  onChange={(e) => setProposal((p) => ({ ...p, description: e.target.value }))}
+                  className={`${PROPOSAL_INPUT} resize-y`}
+                />
+                <div className="text-xs text-gray-400 dark:text-slate-500">
+                  {needsContact ? t('dialog.proposal.hintAnon') : t('dialog.proposal.hint')}
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setProposalOpen(true)}
+                className="self-start inline-flex items-center gap-1.5 text-[13px] font-semibold text-primary-dark dark:text-primary-light hover:underline underline-offset-2"
+              >
+                <Plus size={15} aria-hidden="true" />
+                {t('dialog.proposal.open')}
+              </button>
+            )}
           </div>
-        )}
 
         {/* Submit */}
         <div className="flex flex-col gap-3 border-t border-gray-100 dark:border-white/[0.07] pt-4">

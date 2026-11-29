@@ -25,7 +25,7 @@
     "addTitle": "Víš o jiném místě?",
     "addBody": "Navrhni ho a ostatní pro něj můžou hlasovat.",
     "addButton": "Navrhnout ubytování",
-    "addVoteFirst": "Nejdřív hlasuj, pak sem můžeš přidat i vlastní tip.",
+    "addVoteFirst": "Navrhni ho rovnou s hlasem a ostatní pro něj můžou hlasovat.",
     "proposedBy": "Navrhuje {name}",
     "proposedByYou": "Tvůj tip",
     "edit": "Upravit",
@@ -34,7 +34,10 @@
     "deleteVotes": "{count, plural, one {Hlasoval pro něj # člověk.} few {Hlasovali pro něj # lidé.} other {Hlasovalo pro něj # lidí.}}",
     "deleteYes": "Smazat",
     "deleteNo": "Nechat",
-    "deleteFailed": "Smazat se nepovedlo. Zkus to znovu."
+    "deleteFailed": "Smazat se nepovedlo. Zkus to znovu.",
+    "addVoteButton": "Hlasovat a navrhnout",
+    "signInHint": "Už máš účet?",
+    "signIn": "Přihlas se"
   },
   "cta": {
     "label": "Hlasování",
@@ -103,7 +106,10 @@
       "planning-closed": "Hlasování už skončilo.",
       "email-required": "Napiš svůj e-mail.",
       "adult-required": "Účet může mít jen dospělý. Potvrď prosím, že ti je aspoň 18.",
-      "invalid-provider": "Tenhle způsob přihlášení teď není k dispozici. Zkus jiný, nebo e-mail."
+      "invalid-provider": "Tenhle způsob přihlášení teď není k dispozici. Zkus jiný, nebo e-mail.",
+      "proposal-name-required": "Napiš, jak se navrhované místo jmenuje.",
+      "proposal-invalid-url": "Odkaz na navrhované místo nefunguje. Zkopíruj ho z prohlížeče celý.",
+      "proposal-too-long": "Tip na ubytování je moc dlouhý. Zkrať popis nebo odkaz."
     },
     "confirmWho": "Ještě potvrď, že jsi to ty",
     "confirmWhoHint": "Hlas se uloží, jakmile se přihlásíš. Účet ti tím vznikne sám.",
@@ -121,7 +127,22 @@
       "invalid-selection": "Tvůj hlas čeká na uložení, ale termíny nebo chalupy se mezitím změnily. Vyber je znovu."
     },
     "pendingApproval": "Někdo hlasoval s tvým e-mailem bez přihlášení. Pokud jsi to byl(a) ty, zkontroluj výběr a odešli ho. Pokud ne:",
-    "discard": "zahodit tenhle hlas"
+    "discard": "zahodit tenhle hlas",
+    "proposal": {
+      "open": "Navrhnout jiné místo",
+      "title": "Tvůj tip na ubytování",
+      "cancel": "Zrušit",
+      "urlLabel": "Odkaz na nabídku",
+      "urlPlaceholder": "Odkaz z Bookingu, Airbnb…",
+      "nameLabel": "Název",
+      "namePlaceholder": "Název místa",
+      "whereLabel": "Kde to je",
+      "wherePlaceholder": "Kde to je (nepovinné)",
+      "whyLabel": "Proč zrovna tohle",
+      "whyPlaceholder": "Proč zrovna tohle (nepovinné)",
+      "hint": "S odesláním hlasu přibude do hlasování a ostatní ho uvidí.",
+      "hintAnon": "Do hlasování přibude, jakmile hlas potvrdíš."
+    }
   },
   "confirm": {
     "metaTitle": "Potvrzení hlasu",
@@ -158,7 +179,8 @@
       "stale": "Tenhle odkaz patří ke staršímu hlasování. Použij odkaz z posledního e-mailu, nebo se přihlas."
     },
     "usedTitle": "Odkaz už byl použit",
-    "usedBody": "Tenhle odkaz slouží jen jednou a už byl použitý. Hlas je v pořádku: na stránce chaty ho uvidíš po přihlášení."
+    "usedBody": "Tenhle odkaz slouží jen jednou a už byl použitý. Hlas je v pořádku: na stránce chaty ho uvidíš po přihlášení.",
+    "proposal": "Navrhuješ"
   },
   "map": {
     "title": "Kde to bude",

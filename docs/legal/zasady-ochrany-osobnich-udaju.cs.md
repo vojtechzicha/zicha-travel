@@ -2,7 +2,7 @@
 
 Služba zicha.travel
 
-Účinnost od: 29. 11. 2026 (verze 9)
+Účinnost od: 29. 11. 2026 (verze 10)
 
 ## 1. Kdo je správce
 
@@ -247,7 +247,7 @@ připojil, ne my (kapitola 15).
 | hlasy z plánování výletu | součást záznamu výletu, po dobu provozu služby |
 | nákupní seznam a objednávka piva chaty | součást záznamu výletu, po dobu provozu služby |
 | propojení pokladníka s Rohlíkem (šifrované tokeny) | do zrušení propojení, nejpozději se smazáním účtu |
-| nepotvrzené hlasy z plánování (jméno, výběr, účet, který je má potvrdit) | smažeme do 12 měsíců od potvrzení, nejpozději do 12 měsíců od vyúčtování výletu |
+| nepotvrzené hlasy z plánování (jméno, výběr, případně navržené ubytování, účet, který je má potvrdit) | smažeme do 12 měsíců od potvrzení, nejpozději do 12 měsíců od vyúčtování výletu |
 | přihlašovací odkazy (tokeny) | platí 15 minut, poté jsou neplatné |
 | propojení s Claude (aplikace, přístup, kdy připojena a použita) | do odpojení; odpojené smažeme po 30 dnech, všechna se smazáním účtu |
 | přístupové klíče Claude | přístupový klíč platí hodinu, obnovovací 60 dní a při každém použití se vymění |
@@ -292,7 +292,7 @@ nejdřív nám.
 | `oauth-state` | náhodný bezpečnostní kód, který chrání přihlášení přes Microsoft, Google nebo Apple před podvržením | 10 minut | nezbytná |
 | `oauth-return-to` | drží návratovou adresu během přihlášení přes Microsoft, Google nebo Apple | 10 minut, jen po dobu přihlašování | nezbytná |
 | `rohlik-oauth-state` | chrání propojení pokladníkova účtu s Rohlíkem před podvržením a drží návratovou adresu | 10 minut, jen po dobu propojování | nezbytná |
-| `oauth-vote-intent` | drží váš hlas z plánování (jméno, termíny, chalupy) během přihlášení přes Microsoft, Google nebo Apple, které jste spustili z hlasovacího formuláře | 10 minut, jen po dobu přihlašování | nezbytná |
+| `oauth-vote-intent` | drží váš hlas z plánování (jméno, termíny, chalupy, případně navržené ubytování) během přihlášení přes Microsoft, Google nebo Apple, které jste spustili z hlasovacího formuláře | 10 minut, jen po dobu přihlašování | nezbytná |
 | `zt_login_evt` | jednorázová značka „přihlášení proběhlo" pro statistiky, hned se maže | sekundy | nezbytná technická |
 | `ph_*` | stabilní anonymní identifikátor pro statistiky | 12 měsíců | jen s vaším souhlasem |
 
@@ -414,6 +414,7 @@ Vojtěch Zicha,
 
 | Verze | Účinnost | Co se změnilo |
 | --- | --- | --- |
+| 10 | 29. 11. 2026 | Navržení ubytování spolu s hlasem i bez přihlášení: navržené místo čeká s nepotvrzeným hlasem a do hlasování přibude až s jeho potvrzením; doplnění kapitol 9 a 11. |
 | 9 | 29. 11. 2026 | Navrhování ubytování při plánování výletu: kdo které ubytování navrhl a upozornění správcům chaty na nový návrh; doplnění kapitol 3, 4 a 6. |
 | 8 | 29. 11. 2026 | Mapa ubytování při plánování výletu: dlaždice mapy stahuje prohlížeč od OpenStreetMap; doplnění kapitoly 7. |
 | 7 | 14. 11. 2026 | Propojení s Claude: připojení asistenta Claude k vlastnímu účtu, údaje o připojení a záznam změn; Anthropic jako služba, kterou si vybírá uživatel; doplnění kapitol 3, 4, 6, 7, 8, 9, 14 a 15. |

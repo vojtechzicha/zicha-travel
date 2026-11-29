@@ -186,6 +186,26 @@ export const PendingVotes: CollectionConfig = {
       filterOptions: ({ data }) => (data?.chata ? { chata: { equals: data.chata } } : false),
     },
     {
+      // "Navrhnout ubytování" from somebody who isn't in the trip yet: the
+      // place rides on the vote and becomes an option only when the vote is
+      // confirmed (docs/PRD-planovani.md). Empty name = no suggestion.
+      name: 'proposal',
+      type: 'group',
+      label: { en: 'Suggested place', cs: 'Navržené ubytování' },
+      admin: {
+        description: {
+          en: 'A place this voter suggested along with the vote. It is added to the poll once the vote is confirmed.',
+          cs: 'Ubytování, které hlasující navrhl spolu s hlasem. Do hlasování přibude, až se hlas potvrdí.',
+        },
+      },
+      fields: [
+        { name: 'name', type: 'text', label: { en: 'Name', cs: 'Název' } },
+        { name: 'url', type: 'text', label: { en: 'Listing link', cs: 'Odkaz na nabídku' } },
+        { name: 'locationNote', type: 'text', label: { en: 'Location', cs: 'Kde to je' } },
+        { name: 'description', type: 'textarea', label: { en: 'Description', cs: 'Popis' } },
+      ],
+    },
+    {
       type: 'row',
       fields: [
         {

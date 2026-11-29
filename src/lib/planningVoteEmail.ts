@@ -21,10 +21,19 @@ export interface VoteConfirmEmailArgs {
   dates: string[]
   places: string[]
   ttlDays: number
+  /** the name of a place suggested with the vote; ONLY the name, since the
+   *  recipient address was typed by whoever submitted it */
+  proposalName?: string | null
 }
 
 export function voteConfirmEmail(locale: AppLocale, args: VoteConfirmEmailArgs): EmailContent {
   const { link, chataName, voterName, dates, places, ttlDays } = args
+  // a name that looks like a link is not repeated (mail clients turn it
+  // into one): the person still learns a place is part of the vote
+  const rawProposal = args.proposalName?.trim() || null
+  const hasProposal = rawProposal != null
+  const proposalName =
+    rawProposal && !/(https?:|www\.|[\w-]\.[a-z]{2,}(\/|$|\s))/i.test(rawProposal) ? rawProposal : null
   const list = (items: string[]) => items.map((item) => `<li>${escapeHtml(item)}</li>`).join('')
 
   if (locale === 'en') {
@@ -34,8 +43,13 @@ export function voteConfirmEmail(locale: AppLocale, args: VoteConfirmEmailArgs):
       text:
         `You voted on ${chataName} as ${voterName}.\n\n` +
         `Dates that work: ${dates.join(', ')}\n` +
-        `Places you like: ${placesText}\n\n` +
-        `Confirm the vote with one click: ${link}\n\n` +
+        `Places you like: ${placesText}\n` +
+        (hasProposal
+          ? proposalName
+            ? `You also suggested a place: ${proposalName}\n`
+            : 'You also suggested a place to stay.\n'
+          : '') +
+        `\nConfirm the vote with one click: ${link}\n\n` +
         `The link is valid for ${ttlDays} days. The vote is also saved the moment you sign in ` +
         `to zicha.travel any other way (Google, Apple, Microsoft or email). ` +
         `If this wasn't you, just ignore this email.`,
@@ -47,6 +61,7 @@ export function voteConfirmEmail(locale: AppLocale, args: VoteConfirmEmailArgs):
         <ul style="margin: 4px 0 12px;">${list(dates)}</ul>
         <p style="margin: 0;">Places you like:</p>
         ${places.length > 0 ? `<ul style="margin: 4px 0 12px;">${list(places)}</ul>` : `<p style="margin: 4px 0 12px; color: #78716c;">no preference</p>`}
+        ${hasProposal ? `<p style="margin: 0 0 12px;">You also suggested a place${proposalName ? `: <strong>${escapeHtml(proposalName)}</strong>` : ' to stay'}. It joins the vote once you confirm.</p>` : ''}
         <p style="margin: 24px 0;">
           <a href="${link}"
              style="background: #d97706; color: #fff; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600;">
@@ -69,8 +84,13 @@ export function voteConfirmEmail(locale: AppLocale, args: VoteConfirmEmailArgs):
     text:
       `Hlasoval(a) jsi na chatě ${chataName} jako ${voterName}.\n\n` +
       `Vyhovující termíny: ${dates.join(', ')}\n` +
-      `Líbí se ti: ${placesText}\n\n` +
-      `Hlas potvrdíš jedním kliknutím: ${link}\n\n` +
+      `Líbí se ti: ${placesText}\n` +
+      (hasProposal
+        ? proposalName
+          ? `Navrhuješ i ubytování: ${proposalName}\n`
+          : 'Navrhuješ i jedno ubytování.\n'
+        : '') +
+      `\nHlas potvrdíš jedním kliknutím: ${link}\n\n` +
       `Odkaz platí ${ttlDays} dní. Hlas se uloží i tím, že se na zicha.travel přihlásíš ` +
       `jakkoli jinak (Google, Apple, Microsoft nebo e-mailem). ` +
       `Pokud jsi nehlasoval(a), e-mail ignoruj.`,
@@ -82,6 +102,7 @@ export function voteConfirmEmail(locale: AppLocale, args: VoteConfirmEmailArgs):
         <ul style="margin: 4px 0 12px;">${list(dates)}</ul>
         <p style="margin: 0;">Líbí se ti:</p>
         ${places.length > 0 ? `<ul style="margin: 4px 0 12px;">${list(places)}</ul>` : `<p style="margin: 4px 0 12px; color: #78716c;">bez preference</p>`}
+        ${hasProposal ? `<p style="margin: 0 0 12px;">Navrhuješ i ${proposalName ? `ubytování <strong>${escapeHtml(proposalName)}</strong>` : 'jedno ubytování'}. Do hlasování přibude, až hlas potvrdíš.</p>` : ''}
         <p style="margin: 24px 0;">
           <a href="${link}"
              style="background: #d97706; color: #fff; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600;">

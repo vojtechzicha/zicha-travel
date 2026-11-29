@@ -2,7 +2,7 @@
 
 zicha.travel
 
-Effective from: 29 November 2026 (version 9)
+Effective from: 29 November 2026 (version 10)
 
 ## 1. Who the controller is
 
@@ -256,7 +256,7 @@ connected it, not from us (section 15).
 | planning votes | part of the trip record, for as long as the service runs |
 | the chata's shopping list and beer order | part of the trip record, for as long as the service runs |
 | the banker's Rohlík connection (encrypted tokens) | until the connection is removed, and when the account is deleted at the latest |
-| pending planning votes (name, selection, the account meant to confirm it) | deleted within 12 months of confirmation, and within 12 months of the trip being settled at the latest |
+| pending planning votes (name, selection, any suggested place, the account meant to confirm it) | deleted within 12 months of confirmation, and within 12 months of the trip being settled at the latest |
 | login links (tokens) | valid for 15 minutes, then void |
 | Claude connections (app, access, when connected and used) | until disconnected; disconnected ones deleted after 30 days, all of them with the account |
 | Claude access keys | the access key is valid for an hour, the refresh key for 60 days and replaced on every use |
@@ -303,7 +303,7 @@ to us first.
 | `oauth-state` | random security code protecting Microsoft, Google and Apple sign-in against forgery | 10 minutes | necessary |
 | `oauth-return-to` | holds the return address during Microsoft, Google or Apple sign-in | 10 minutes, only while signing in | necessary |
 | `rohlik-oauth-state` | protects the connection of the banker's account to Rohlík against forgery and holds the return address | 10 minutes, only while connecting | necessary |
-| `oauth-vote-intent` | holds your planning vote (name, dates, cottages) during a Microsoft, Google or Apple sign-in started from the vote form | 10 minutes, only while signing in | necessary |
+| `oauth-vote-intent` | holds your planning vote (name, dates, cottages, any suggested place) during a Microsoft, Google or Apple sign-in started from the vote form | 10 minutes, only while signing in | necessary |
 | `zt_login_evt` | one-shot "sign-in happened" marker for statistics, deleted immediately | seconds | necessary, technical |
 | `ph_*` | stable anonymous visitor identifier for statistics | 12 months | only with your consent |
 
@@ -428,6 +428,7 @@ Vojtěch Zicha,
 
 | Version | Effective | What changed |
 | --- | --- | --- |
+| 10 | 29 November 2026 | Suggesting a place to stay along with a vote, also without signing in: the suggestion waits with the pending vote and joins the poll only once the vote is confirmed; additions to sections 9 and 11. |
 | 9 | 29 November 2026 | Suggesting places to stay during trip planning: who suggested which place, and the heads-up to chata admins about a new suggestion; additions to sections 3, 4 and 6. |
 | 8 | 29 November 2026 | Map of the places to stay during trip planning: your browser loads the map tiles from OpenStreetMap; addition to section 7. |
 | 7 | 14 November 2026 | Claude connection: connecting the Claude assistant to your own account, the connection records and the change log; Anthropic as a service the user chooses; additions to sections 3, 4, 6, 7, 8, 9, 14 and 15. |

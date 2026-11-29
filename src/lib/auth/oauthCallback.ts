@@ -10,6 +10,7 @@ import {
   signSessionToken,
 } from './session'
 import { VOTE_INTENT_COOKIE, verifyVoteIntentToken } from '../pendingVotes'
+import { proposalFromStorage } from '../planning'
 import { confirmPendingVotesForUser, upsertPendingVote } from '../../utils/pendingVotes'
 
 // The callback side of every OAuth sign-in, shared by all three providers.
@@ -129,6 +130,7 @@ export async function handleOAuthCallback(
           name: voteIntent.name,
           dateOptionIds: voteIntent.dateOptionIds,
           accommodationOptionIds: voteIntent.accommodationOptionIds,
+          proposal: proposalFromStorage(voteIntent.proposal),
           source: provider.id,
           // the selection came from this very browser session
           autoConfirm: true,

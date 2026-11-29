@@ -140,6 +140,15 @@ export default async function ConfirmVotePage({
       chataName={chata.name}
       dates={summary.dates}
       places={summary.places}
+      proposal={
+        row.proposal?.name
+          ? {
+              name: row.proposal.name,
+              locationNote: row.proposal.locationNote ?? null,
+              description: row.proposal.description ?? null,
+            }
+          : null
+      }
       pagePath={pagePath}
     />,
   )
