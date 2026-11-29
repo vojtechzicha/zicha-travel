@@ -44,7 +44,7 @@ export const planningTools = [
           where: a.locationNote,
           url: a.url,
           description: a.description,
-          photos: (a.photos ?? []).map((photo: any) => photo.url),
+          photos: (a.photos ?? []).map((photo: any) => `${caller.origin}${photo.url}`),
           location: a.lat != null && a.lng != null ? { lat: a.lat, lng: a.lng } : null,
           available_in: a.dateOptionIds.length === 0 ? 'all windows' : a.dateOptionIds.map((id: number) => dateLabel.get(id) ?? id),
         })),

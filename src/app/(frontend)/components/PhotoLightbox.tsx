@@ -48,14 +48,15 @@ export function PhotoLightbox({ photos, index, onClose, onNavigate }: PhotoLight
   // Swipe left/right on phones; a mostly vertical drag is left alone
   const touchStart = useRef<{ x: number; y: number } | null>(null)
   const onTouchStart = (e: React.TouchEvent) => {
-    const touch = e.touches[0]
+    // a second finger means pinch-zoom, not a swipe
+    const touch = e.touches.length === 1 ? e.touches[0] : null
     touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null
   }
   const onTouchEnd = (e: React.TouchEvent) => {
     const start = touchStart.current
     touchStart.current = null
     const touch = e.changedTouches[0]
-    if (!hasMany || !start || !touch) return
+    if (!hasMany || !start || !touch || e.touches.length > 0) return
     const dx = touch.clientX - start.x
     const dy = touch.clientY - start.y
     if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return

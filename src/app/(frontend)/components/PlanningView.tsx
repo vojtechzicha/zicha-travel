@@ -516,7 +516,7 @@ export function PlanningView({
                         </button>
                       ) : (
                         <div
-                          className="h-[130px] flex items-center justify-center text-white/80"
+                          className="h-[150px] sm:h-[170px] flex items-center justify-center text-white/80"
                           style={{ background: PLACEHOLDER_TONES[idx % PLACEHOLDER_TONES.length] }}
                         >
                           <Home size={28} aria-hidden="true" />

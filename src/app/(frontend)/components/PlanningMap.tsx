@@ -71,7 +71,6 @@ export function PlanningMap({ pins, destination, onSelect }: PlanningMapProps) {
             <span
               className="absolute -translate-x-1/2 -translate-y-full flex flex-col items-center pointer-events-none"
               style={pinPosition(view, destination)}
-              title={destination.label ?? t('destination')}
             >
               <span className="flex items-center gap-1 rounded-full bg-gray-900 text-white text-[11px] font-bold px-2 py-1 shadow-lg whitespace-nowrap">
                 <MapPin size={12} aria-hidden="true" />
