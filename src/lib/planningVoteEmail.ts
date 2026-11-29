@@ -164,3 +164,52 @@ export function voteAdminNotificationEmail(args: VoteAdminNotificationArgs): Ema
     `,
   }
 }
+
+export interface AccommodationProposalAdminArgs {
+  chataName: string
+  proposerName: string
+  placeName: string
+  locationNote: string | null
+  url: string | null
+  description: string | null
+  /** the chata's public page, where the place now sits in the poll */
+  chataUrl: string
+}
+
+/**
+ * "Nový tip na ubytování" — a voter suggested a place of their own
+ * ("Navrhnout ubytování", docs/PRD-planovani.md). Czech-only, same audience
+ * as the vote heads-up; the admin can tidy or delete it on the page.
+ */
+export function accommodationProposalAdminEmail(args: AccommodationProposalAdminArgs): EmailContent {
+  const { chataName, proposerName, placeName, locationNote, url, description, chataUrl } = args
+  const place = locationNote ? `${placeName} (${locationNote})` : placeName
+  return {
+    subject: `Nový tip na ubytování na chatě ${chataName}: ${placeName}`,
+    text:
+      `${proposerName} navrhuje do hlasování chaty ${chataName} další ubytování: ${place}.\n\n` +
+      (description ? `${description}\n\n` : '') +
+      (url ? `Nabídka: ${url}\n\n` : '') +
+      `Ostatní pro něj už můžou hlasovat: ${chataUrl}\n\n` +
+      `Kdyby tam nepatřilo, upravíš nebo smažeš ho přímo na stránce chaty.`,
+    html: `
+      <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
+        <h2 style="color: #d97706;">zicha.travel</h2>
+        <p><strong>${escapeHtml(proposerName)}</strong> navrhuje do hlasování chaty <strong>${escapeHtml(chataName)}</strong> další ubytování:</p>
+        <p style="margin: 0 0 4px; font-size: 17px;"><strong>${escapeHtml(placeName)}</strong></p>
+        ${locationNote ? `<p style="margin: 0 0 12px; color: #78716c;">${escapeHtml(locationNote)}</p>` : ''}
+        ${description ? `<p style="margin: 0 0 12px;">${escapeHtml(description)}</p>` : ''}
+        ${url ? `<p style="margin: 0 0 12px;"><a href="${escapeHtml(url)}">Prohlédnout nabídku</a></p>` : ''}
+        <p style="margin: 24px 0;">
+          <a href="${escapeHtml(chataUrl)}"
+             style="background: #d97706; color: #fff; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600;">
+            Otevřít hlasování
+          </a>
+        </p>
+        <p style="color: #78716c; font-size: 13px;">
+          Kdyby tam nepatřilo, upravíš nebo smažeš ho přímo na stránce chaty.
+        </p>
+      </div>
+    `,
+  }
+}

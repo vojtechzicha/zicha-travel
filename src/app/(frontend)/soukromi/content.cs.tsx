@@ -1,5 +1,5 @@
 // Czech content of /soukromi: the full privacy policy, transcribed from
-// docs/legal/zasady-ochrany-osobnich-udaju.cs.md (version 8, effective
+// docs/legal/zasady-ochrany-osobnich-udaju.cs.md (version 9, effective
 // 2026-11-29; the version history section tracks the changes).
 // Edit wording there first, then mirror it here; page.tsx only picks a
 // locale. The one interactive element is the consent button in section 12.
@@ -38,7 +38,7 @@ export default function PrivacyContentCs() {
       isHub
       icon={<ShieldCheck size={44} className="text-primary-light" />}
       title="Zásady zpracování osobních údajů"
-      lead="Služba zicha.travel · Účinnost od 29. 11. 2026 (verze 8)"
+      lead="Služba zicha.travel · Účinnost od 29. 11. 2026 (verze 9)"
     >
       <div className="flex flex-col gap-6">
         <Section id="spravce" title="1. Kdo je správce" icon={<UserCog size={20} />}>
@@ -100,7 +100,8 @@ export default function PrivacyContentCs() {
             přiřazení k pokoji a posteli, místo v autě nebo spoji veřejné dopravy, podíly na
             výdajích, zálohy a vratky, členství ve společném účtu a výsledné vyrovnání (kdo komu
             kolik dluží). Pokud se o podobě výletu hlasovalo, patří sem i hlas: které termíny
-            účastníkovi vyhovují a která ubytování se mu líbí.
+            účastníkovi vyhovují a která ubytování se mu líbí, případně i ubytování, které sám
+            navrhl.
           </p>
           <p>
             <strong>O přihlášených uživatelích navíc:</strong> e-mail účtu, čas posledního
@@ -188,8 +189,8 @@ export default function PrivacyContentCs() {
           </p>
           <p>
             <strong>E-maily.</strong> Posíláme jen provozní zprávy: přihlašovací odkazy,
-            potvrzení hlasu při plánování výletu, upozornění správcům chaty na nové hlasy při
-            plánování, rozhodnutí o žádostech o propojení, žádosti o potvrzení výdaje, který za
+            potvrzení hlasu při plánování výletu, upozornění správcům chaty na nové hlasy a
+            navržená ubytování při plánování, rozhodnutí o žádostech o propojení, žádosti o potvrzení výdaje, který za
             vás zapsal někdo jiný, a pokladníkovi seznam věcí, které musí do košíku na Rohlíku
             přidat ručně, a shrnutí objednávky piva, když si o něj řekne. Žádný marketing.
           </p>
@@ -248,7 +249,8 @@ export default function PrivacyContentCs() {
           <p>
             Bez přihlášení naopak nikdy není vidět: bankovní spojení kohokoli kromě pokladníka,
             účtenky, e-mailové adresy, sekce „Klíče a Wi-Fi“, výdaje čekající na potvrzení,
-            soukromé výdaje a hlasy z plánování výletu (kdo se přidal a co komu vyhovuje); hlasy
+            soukromé výdaje a hlasy z plánování výletu (kdo se přidal, co komu vyhovuje a kdo které ubytování
+            navrhl); hlasy
             vidí jen přihlášení účastníci dané chaty a její správci.
             Bankovní spojení účastníka vidí jen on sám (přes svůj účet), přihlášený pokladník a
             správci dané chaty; pokladníkovo bankovní spojení je veřejné, protože bez něj by
@@ -818,6 +820,13 @@ export default function PrivacyContentCs() {
                 </tr>
               </thead>
               <tbody className="align-top">
+                <tr className="border-b border-gray-100">
+                  <td className="py-2.5 pr-4">9</td>
+                  <td className="py-2.5 pr-4 whitespace-nowrap">29. 11. 2026</td>
+                  <td className="py-2.5">
+                    Navrhování ubytování při plánování výletu: kdo které ubytování navrhl a upozornění správcům chaty na nový návrh; doplnění kapitol 3, 4 a 6.
+                  </td>
+                </tr>
                 <tr className="border-b border-gray-100">
                   <td className="py-2.5 pr-4">8</td>
                   <td className="py-2.5 pr-4 whitespace-nowrap">29. 11. 2026</td>

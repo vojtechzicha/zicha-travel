@@ -1,5 +1,5 @@
 // English content of /soukromi: the full privacy policy, transcribed from
-// docs/legal/privacy-policy.en.md (version 8, effective 2026-11-29; the
+// docs/legal/privacy-policy.en.md (version 9, effective 2026-11-29; the
 // version history section tracks the changes). Edit wording
 // there first, then mirror it here; page.tsx only picks a locale. The one
 // interactive element is the consent button in section 12.
@@ -38,7 +38,7 @@ export default function PrivacyContentEn() {
       isHub
       icon={<ShieldCheck size={44} className="text-primary-light" />}
       title="Privacy policy"
-      lead="zicha.travel · Effective from 29 November 2026 (version 8)"
+      lead="zicha.travel · Effective from 29 November 2026 (version 9)"
     >
       <div className="flex flex-col gap-6">
         <Section id="spravce" title="1. Who the controller is" icon={<UserCog size={20} />}>
@@ -100,8 +100,8 @@ export default function PrivacyContentEn() {
             parent paying for a child), room and bed assignment, seat in a car or on public
             transport, expense shares, advances and refunds, joint account membership, and the
             resulting settlement (who owes whom how much). When the trip was put to a vote,
-            this also includes the vote: which dates work for the participant and which places
-            they like.
+            this also includes the vote: which dates work for the participant, which places
+            they like, and any place they suggested themselves.
           </p>
           <p>
             <strong>About signed-in users, in addition:</strong> the account email, last login
@@ -193,7 +193,7 @@ export default function PrivacyContentEn() {
           <p>
             <strong>Emails.</strong> We send operational messages only: login links,
             confirmations of a trip planning vote, notifications to chata admins about new
-            planning votes, decisions on claim requests, requests to confirm an expense somebody
+            planning votes and suggested places, decisions on claim requests, requests to confirm an expense somebody
             recorded on your behalf, and, for the banker, the list of items to add to the Rohlík
             cart by hand and the beer order summary when they ask for it. No marketing.
           </p>
@@ -255,8 +255,8 @@ export default function PrivacyContentEn() {
           <p>
             Without signing in, a visitor can never see: anyone&rsquo;s bank details except the
             banker&rsquo;s, receipts, email addresses, the &ldquo;Keys and Wi-Fi&rdquo; section,
-            expenses waiting for confirmation, private expenses, or planning votes (who joined
-            and what suits them); votes are visible only to the chata&rsquo;s signed-in
+            expenses waiting for confirmation, private expenses, or planning votes (who joined,
+            what suits them and who suggested which place); votes are visible only to the chata&rsquo;s signed-in
             participants and its admins. A participant&rsquo;s bank details are visible
             only to that participant (through their account), the signed-in banker and the
             admins of that chata; the banker&rsquo;s bank details are public because the
@@ -833,6 +833,13 @@ export default function PrivacyContentEn() {
                 </tr>
               </thead>
               <tbody className="align-top">
+                <tr className="border-b border-gray-100">
+                  <td className="py-2.5 pr-4">9</td>
+                  <td className="py-2.5 pr-4 whitespace-nowrap">29 November 2026</td>
+                  <td className="py-2.5">
+                    Suggesting places to stay during trip planning: who suggested which place, and the heads-up to chata admins about a new suggestion; additions to sections 3, 4 and 6.
+                  </td>
+                </tr>
                 <tr className="border-b border-gray-100">
                   <td className="py-2.5 pr-4">8</td>
                   <td className="py-2.5 pr-4 whitespace-nowrap">29 November 2026</td>

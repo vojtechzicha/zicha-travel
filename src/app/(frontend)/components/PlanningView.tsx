@@ -19,6 +19,7 @@ import {
   Home,
   Map as MapIcon,
   MapPinned,
+  Plus,
   Users,
 } from 'lucide-react'
 import { useTranslations, useLocale } from 'next-intl'
@@ -49,6 +50,7 @@ import {
 import { PlanningVoteFlow } from './PlanningVoteFlow'
 import { PlanningMap, type PlanningMapPin } from './PlanningMap'
 import { PhotoLightbox, type LightboxPhoto } from './PhotoLightbox'
+import { ProposeAccommodationSheet } from './ProposeAccommodationSheet'
 import { mapyLink } from '@/lib/staticMap'
 
 interface PlanningViewProps {
@@ -88,6 +90,15 @@ export function PlanningView({
   const t = useTranslations('planning')
   const locale = useLocale() as AppLocale
   const [dialogOpen, setDialogOpen] = useState(false)
+  // "Navrhnout ubytování": the form (new or editing one), a place to tick in
+  // the vote dialog right after suggesting it, and the inline delete question
+  const [proposing, setProposing] = useState<{ editing: PlanningAccommodationOption | null } | null>(
+    null,
+  )
+  const [extraPlaceId, setExtraPlaceId] = useState<number | null>(null)
+  const [deleting, setDeleting] = useState<{ id: number; busy: boolean; failed: boolean } | null>(
+    null,
+  )
   // A pending vote that could not be confirmed at sign-in prefills the dialog
   const [fallbackIntent, setFallbackIntent] = useState<PendingVoteIntent | null>(null)
   const pendingHandled = useRef<number | null>(null)
@@ -148,6 +159,26 @@ export function PlanningView({
     } catch {
       setWithdrawError(t('results.withdrawFailed'))
       setWithdrawing('ask')
+    }
+  }
+
+  const deletePlace = async (id: number) => {
+    setDeleting({ id, busy: true, failed: false })
+    try {
+      const res = await fetch(`/api/trip-accommodation-options/${id}/proposal`, {
+        method: 'DELETE',
+        credentials: 'same-origin',
+      })
+      if (!res.ok) {
+        track('save_failed', { operation: 'planning_place_delete', status: res.status })
+        setDeleting({ id, busy: false, failed: true })
+        return
+      }
+      track('planning_place_deleted', {})
+      await onDataChanged()
+      setDeleting(null)
+    } catch {
+      setDeleting({ id, busy: false, failed: true })
     }
   }
 
@@ -455,12 +486,16 @@ export function PlanningView({
         )}
 
         {/* ── accommodation options ── */}
-        {planning.accommodations.length > 0 && (
+        {(planning.accommodations.length > 0 || planning.canPropose) && (
           <>
             <SheetHeading
               icon={Home}
               title={t('places.title')}
-              aside={t('places.count', { count: planning.accommodations.length })}
+              aside={
+                planning.accommodations.length > 0
+                  ? t('places.count', { count: planning.accommodations.length })
+                  : undefined
+              }
             />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {planning.accommodations.map((place: PlanningAccommodationOption, idx) => {
@@ -597,10 +632,95 @@ export function PlanningView({
                           )}
                         </div>
                       )}
+                      {(place.proposedBy?.name || place.canEdit) && (
+                        <div className="mt-1 pt-2.5 border-t border-gray-100 dark:border-white/[0.08] flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12.5px]">
+                          {place.proposedBy?.name && (
+                            <span className="text-gray-500 dark:text-slate-400 mr-auto">
+                              {place.proposedBy && ownIds.has(place.proposedBy.participantId)
+                                ? t('places.proposedByYou')
+                                : t('places.proposedBy', { name: place.proposedBy.name })}
+                            </span>
+                          )}
+                          {place.canEdit && deleting?.id !== place.id && (
+                            <span className="flex items-center gap-3 ml-auto">
+                              <button
+                                type="button"
+                                onClick={() => setProposing({ editing: place })}
+                                className="font-semibold text-primary-dark dark:text-primary-light hover:underline underline-offset-2"
+                              >
+                                {t('places.edit')}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDeleting({ id: place.id, busy: false, failed: false })}
+                                className="font-semibold text-gray-500 dark:text-slate-400 hover:underline underline-offset-2"
+                              >
+                                {t('places.delete')}
+                              </button>
+                            </span>
+                          )}
+                          {deleting?.id === place.id && (
+                            <span className="w-full flex flex-wrap items-center gap-2">
+                              <span className="text-gray-700 dark:text-slate-200">
+                                {t('places.deleteAsk', { name: place.name })}
+                                {(() => {
+                                  const count =
+                                    tally.accommodations.find((row) => row.id === place.id)?.count ?? 0
+                                  return count > 0 ? ` ${t('places.deleteVotes', { count })}` : ''
+                                })()}
+                              </span>
+                              <button
+                                type="button"
+                                disabled={deleting.busy}
+                                onClick={() => deletePlace(place.id)}
+                                className="rounded-full bg-red-600 hover:bg-red-700 text-white font-semibold px-3 py-1 transition-colors disabled:opacity-60"
+                              >
+                                {t('places.deleteYes')}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={deleting.busy}
+                                onClick={() => setDeleting(null)}
+                                className="rounded-full border border-gray-300 dark:border-white/[0.2] font-semibold px-3 py-1 transition-colors disabled:opacity-60"
+                              >
+                                {t('places.deleteNo')}
+                              </button>
+                              {deleting.failed && (
+                                <span className="text-red-600 dark:text-red-400">
+                                  {t('places.deleteFailed')}
+                                </span>
+                              )}
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
                 )
               })}
+
+              {/* "Víš o jiném místě?" — the way in for suggestions. Those who
+                  can't suggest yet (not in the trip) are pointed at the vote */}
+              <div className="rounded-2xl border-2 border-dashed border-gray-200 dark:border-white/[0.14] flex flex-col items-center justify-center text-center gap-2 px-5 py-7 min-h-[180px]">
+                <div className="w-11 h-11 rounded-full bg-primary/10 text-primary-dark dark:bg-primary/15 dark:text-primary-light flex items-center justify-center">
+                  <Plus size={22} aria-hidden="true" />
+                </div>
+                <div className="font-serif text-[17px] font-bold text-gray-900 dark:text-gray-100">
+                  {t('places.addTitle')}
+                </div>
+                <p className="m-0 text-[13.5px] leading-relaxed text-gray-600 dark:text-slate-300 max-w-[260px]">
+                  {planning.canPropose ? t('places.addBody') : t('places.addVoteFirst')}
+                </p>
+                <button
+                  type="button"
+                  onClick={() =>
+                    planning.canPropose ? setProposing({ editing: null }) : setDialogOpen(true)
+                  }
+                  className="mt-1 rounded-xl border-2 border-primary text-primary-dark dark:text-primary-light hover:bg-primary/[0.06] text-sm font-bold px-5 py-2.5 transition-colors"
+                >
+                  {planning.canPropose ? t('places.addButton') : t('cta.button')}
+                </button>
+              </div>
             </div>
           </>
         )}
@@ -712,6 +832,22 @@ export function PlanningView({
         />
       )}
 
+      {proposing && (
+        <ProposeAccommodationSheet
+          chataId={chata.id}
+          planning={planning}
+          editing={proposing.editing}
+          hasVote={viewerVote != null}
+          onClose={() => setProposing(null)}
+          onSaved={onDataChanged}
+          onVoteFor={(id) => {
+            setProposing(null)
+            setExtraPlaceId(id)
+            setDialogOpen(true)
+          }}
+        />
+      )}
+
       {dialogOpen && (
         <PlanningVoteFlow
           chata={chata}
@@ -729,10 +865,16 @@ export function PlanningView({
           initialName={fallbackIntent?.name ?? null}
           initialIssue={fallbackIntent?.issue ?? null}
           initialDateIds={viewerVote?.dateOptionIds ?? fallbackIntent?.dateOptionIds ?? []}
-          initialAccommodationIds={
-            viewerVote?.accommodationOptionIds ?? fallbackIntent?.accommodationOptionIds ?? []
-          }
-          onClose={() => setDialogOpen(false)}
+          initialAccommodationIds={[
+            ...new Set([
+              ...(viewerVote?.accommodationOptionIds ?? fallbackIntent?.accommodationOptionIds ?? []),
+              ...(extraPlaceId != null ? [extraPlaceId] : []),
+            ]),
+          ]}
+          onClose={() => {
+            setDialogOpen(false)
+            setExtraPlaceId(null)
+          }}
           onVoted={onDataChanged}
         />
       )}
