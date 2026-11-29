@@ -16,7 +16,7 @@ export const planningTools = [
     title: 'Trip poll (Plánujeme)',
     description:
       'While a chata is in planning: the candidate date windows and cottages (with the windows ' +
-      'each cottage is available in), the intro text, how many voted, and the votes per person ' +
+      'each cottage is available in, its photos and map coordinates), the intro text, how many voted, and the votes per person ' +
       'when this account may see them (chata admins, and people who already have a participant ' +
       'in the chata). Option ids are what submit_vote takes.',
     access: 'read',
@@ -44,8 +44,11 @@ export const planningTools = [
           where: a.locationNote,
           url: a.url,
           description: a.description,
+          photos: (a.photos ?? []).map((photo: any) => `${caller.origin}${photo.url}`),
+          location: a.lat != null && a.lng != null ? { lat: a.lat, lng: a.lng } : null,
           available_in: a.dateOptionIds.length === 0 ? 'all windows' : a.dateOptionIds.map((id: number) => dateLabel.get(id) ?? id),
         })),
+        destination: p.destination ?? null,
         vote_count: p.voteCount,
         you_voted: p.viewerVoted,
         your_participants: ownParticipants(data),

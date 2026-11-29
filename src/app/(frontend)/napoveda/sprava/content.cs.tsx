@@ -49,12 +49,14 @@ export default function SpravaContentCs() {
             items={[
               <>
                 Ve formuláři chaty zaškrtni <strong>Fáze plánování (hlasování) běží</strong> a
-                napiš úvodní text. Veřejná stránka pak ukazuje jen plánovací pohled.
+                napiš úvodní text. Veřejná stránka pak ukazuje jen plánovací pohled a vlastní
+                záložky, třeba „Okolí“ s textem o místě.
               </>,
               <>
                 Termíny a chalupy k hlasování se zakládají ve skupině <strong>Plánování</strong>.
                 U chalupy jde vybrat, ve kterých termínech je volná; prázdné pole znamená ve
-                všech.
+                všech. Fotka na kartě je titulní, další fotky se otevřou po klepnutí na kartu.
+                Se zeměpisnou šířkou a délkou se chalupa objeví na mapě nad kartami.
               </>,
               <>
                 Kdo hlasuje bez přihlášení, tomu hlas čeká v <strong>Nepotvrzených hlasech</strong>

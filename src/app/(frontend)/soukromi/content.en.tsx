@@ -1,5 +1,5 @@
 // English content of /soukromi: the full privacy policy, transcribed from
-// docs/legal/privacy-policy.en.md (version 7, effective 2026-11-14; the
+// docs/legal/privacy-policy.en.md (version 8, effective 2026-11-29; the
 // version history section tracks the changes). Edit wording
 // there first, then mirror it here; page.tsx only picks a locale. The one
 // interactive element is the consent button in section 12.
@@ -38,7 +38,7 @@ export default function PrivacyContentEn() {
       isHub
       icon={<ShieldCheck size={44} className="text-primary-light" />}
       title="Privacy policy"
-      lead="zicha.travel · Effective from 14 November 2026 (version 7)"
+      lead="zicha.travel · Effective from 29 November 2026 (version 8)"
     >
       <div className="flex flex-col gap-6">
         <Section id="spravce" title="1. Who the controller is" icon={<UserCog size={20} />}>
@@ -373,8 +373,10 @@ export default function PrivacyContentEn() {
             your IP address in the process. Product images in the shopping list are loaded by
             your browser directly from Rohlík (
             <span className="font-mono text-[13px]">cdn.rohlik.cz</span>), which learns your IP
-            address the same way. Links to Google Calendar and Google Maps are opened
-            by you.
+            address the same way. The map of the places to stay during trip planning is made
+            of OpenStreetMap tiles, which your browser loads directly from the OpenStreetMap
+            Foundation&rsquo;s servers; the foundation learns your IP address in the process.
+            Links to Google Calendar, Google Maps and Mapy.com are opened by you.
           </p>
           <p>
             Anthropic, which runs the Claude assistant, is left out of the table on purpose: it
@@ -831,6 +833,14 @@ export default function PrivacyContentEn() {
                 </tr>
               </thead>
               <tbody className="align-top">
+                <tr className="border-b border-gray-100">
+                  <td className="py-2.5 pr-4">8</td>
+                  <td className="py-2.5 pr-4 whitespace-nowrap">29 November 2026</td>
+                  <td className="py-2.5">
+                    Map of the places to stay during trip planning: your browser loads the map
+                    tiles from OpenStreetMap; addition to section 7.
+                  </td>
+                </tr>
                 <tr className="border-b border-gray-100">
                   <td className="py-2.5 pr-4">7</td>
                   <td className="py-2.5 pr-4 whitespace-nowrap">14 November 2026</td>

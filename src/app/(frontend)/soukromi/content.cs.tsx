@@ -1,6 +1,6 @@
 // Czech content of /soukromi: the full privacy policy, transcribed from
-// docs/legal/zasady-ochrany-osobnich-udaju.cs.md (version 7, effective
-// 2026-11-14; the version history section tracks the changes).
+// docs/legal/zasady-ochrany-osobnich-udaju.cs.md (version 8, effective
+// 2026-11-29; the version history section tracks the changes).
 // Edit wording there first, then mirror it here; page.tsx only picks a
 // locale. The one interactive element is the consent button in section 12.
 
@@ -38,7 +38,7 @@ export default function PrivacyContentCs() {
       isHub
       icon={<ShieldCheck size={44} className="text-primary-light" />}
       title="Zásady zpracování osobních údajů"
-      lead="Služba zicha.travel · Účinnost od 14. 11. 2026 (verze 7)"
+      lead="Služba zicha.travel · Účinnost od 29. 11. 2026 (verze 8)"
     >
       <div className="flex flex-col gap-6">
         <Section id="spravce" title="1. Kdo je správce" icon={<UserCog size={20} />}>
@@ -368,7 +368,9 @@ export default function PrivacyContentCs() {
             Fotkách; ty prohlížeč stahuje přímo od Googlu, který se přitom dozví vaši IP adresu.
             Obrázky produktů v nákupním seznamu stahuje prohlížeč přímo od Rohlíku (
             <span className="font-mono text-[13px]">cdn.rohlik.cz</span>), který se tak také dozví
-            vaši IP adresu. Odkazy na Google Kalendář a Google Mapy otevíráte sami.
+            vaši IP adresu. Mapu ubytování při plánování výletu skládáme z dlaždic OpenStreetMap,
+            které prohlížeč stahuje přímo ze serverů nadace OpenStreetMap; ta se tak dozví vaši IP
+            adresu. Odkazy na Google Kalendář, Google Mapy a Mapy.com otevíráte sami.
           </p>
           <p>
             Anthropic, provozovatel asistenta Claude, v tabulce schválně není: nepracuje pro nás.
@@ -816,6 +818,14 @@ export default function PrivacyContentCs() {
                 </tr>
               </thead>
               <tbody className="align-top">
+                <tr className="border-b border-gray-100">
+                  <td className="py-2.5 pr-4">8</td>
+                  <td className="py-2.5 pr-4 whitespace-nowrap">29. 11. 2026</td>
+                  <td className="py-2.5">
+                    Mapa ubytování při plánování výletu: dlaždice mapy stahuje prohlížeč od
+                    OpenStreetMap; doplnění kapitoly 7.
+                  </td>
+                </tr>
                 <tr className="border-b border-gray-100">
                   <td className="py-2.5 pr-4">7</td>
                   <td className="py-2.5 pr-4 whitespace-nowrap">14. 11. 2026</td>

@@ -18,7 +18,10 @@
     "title": "Where we could stay",
     "count": "{count, plural, one {# cottage} other {# cottages}}",
     "viewListing": "View the listing",
-    "limitedNote": "Booked out on the other dates."
+    "limitedNote": "Booked out on the other dates.",
+    "openPhotos": "View photos of {name}",
+    "photoCount": "{count, plural, one {# photo} other {# photos}}",
+    "onMap": "On the map"
   },
   "cta": {
     "label": "Vote",
@@ -143,5 +146,11 @@
     },
     "usedTitle": "Link already used",
     "usedBody": "This link works once and has been used. Your vote is fine: sign in and you'll see it on the chata page."
+  },
+  "map": {
+    "title": "Where it is",
+    "hint": "tap a number",
+    "destination": "Destination",
+    "pinLabel": "Show {name}"
   }
 }

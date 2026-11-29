@@ -13,6 +13,7 @@ import { isCountedExpense, normalizePayer, payerAccountIds } from '@/lib/expense
 import { canViewPrivateExpense, visiblePrivatePayerIds } from '@/lib/privateExpenses'
 import type { ViewerClaim } from '@/lib/claimRequests'
 import { canSeePlanningResults, type PlanningPayload } from '@/lib/planning'
+import { mapPoint } from '@/lib/staticMap'
 import { confirmPendingVotesForUser, pendingVoteIntentFor } from '@/utils/pendingVotes'
 import { canEditShoppingItem, type ShoppingPayload } from '@/lib/shopping'
 import { TAP_CODE, tapRental, type BeerItemView, type BeerPayload } from '@/lib/beer'
@@ -398,12 +399,21 @@ export async function GET(
           description: option.description ?? null,
           imageUrl:
             typeof option.image === 'object' && option.image?.url ? option.image.url : null,
+          photos: [option.image, ...(option.photos || [])]
+            .filter((m: any) => typeof m === 'object' && m?.url)
+            .map((m: any) => ({ url: m.url as string, alt: (m.alt as string) || null })),
+          lat: mapPoint(option.lat, option.lng)?.lat ?? null,
+          lng: mapPoint(option.lat, option.lng)?.lng ?? null,
           dateOptionIds: (option.dateOptions || []).map((ref: unknown) => Number(refId(ref))),
         })),
         voteCount: votes.length,
         votes: canSeeResults ? votes : null,
         viewerVoted: votes.some((vote) => ownIds.has(String(vote.participantId))),
         pendingVote,
+        destination: (() => {
+          const point = mapPoint(chata.destinationLat, chata.destinationLng)
+          return point ? { ...point, label: chata.location ?? null } : null
+        })(),
       }
     }
 

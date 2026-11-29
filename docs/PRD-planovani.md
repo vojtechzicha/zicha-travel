@@ -26,8 +26,10 @@ voting.
 | `planningEnabled` | checkbox | the chata is in the planning phase               |
 | `planningIntro`   | textarea | the pitch shown in the planning hero ("co plánujeme") |
 
-While `planningEnabled` is on, the frontend shows ONLY the Planning view —
-no Informace/Organizace/Finance/Účastníci tabs. That is deliberate: the
+While `planningEnabled` is on, the frontend shows ONLY the Planning view
+plus the chata's custom tabs ("Vlastní záložky": the admin's "Okolí" or
+"Jak se tam dostat" help people decide) — no
+Informace/Organizace/Finance/Účastníci tabs. That is deliberate: the
 participant list of a planning chata is its voter list, and the spec gates
 "who is coming" behind a login. (Read APIs stay public as everywhere else
 in the app; this is UI gating, consistent with the Finance-view gating
@@ -58,7 +60,9 @@ One row per candidate cottage.
 | `locationNote` | text                              | "Bezdědice, pod Bezdězem"       |
 | `url`          | text                              | link to the listing             |
 | `description`  | textarea                          | one or two factual sentences    |
-| `image`        | upload → media                    | optional photo                  |
+| `image`        | upload → media                    | optional photo, the card cover  |
+| `photos`       | upload hasMany → media            | more photos; a tap on the card opens the cover + these in the lightbox (swipe on phones) |
+| `lat`, `lng`   | number                            | pin on the planning map (both or neither) |
 | `dateOptions`  | relationship hasMany → trip-date-options | dates the place is available; **empty = all dates** |
 
 ### TripVotes (`trip-votes`)
@@ -250,6 +254,17 @@ field second (email-only where no provider is configured), and the "check
 your email" confirmation that says the link lasts 7 days and any other
 sign-in saves the vote too. Signed-in voters get "Vzít hlas zpět" under
 "Tvůj hlas". `ConfirmVoteCard.tsx` is the `/votes/confirm` card.
+
+"Kde to bude" (`PlanningMap.tsx`, maths in `src/lib/staticMap.ts`,
+unit-tested in `tests/int/staticMap.int.spec.ts`): the cottages with
+coordinates as numbered pins on one static map, plus the chata's
+destination (`destinationLat/Lng`) as a dark labelled pin. No map library:
+OpenStreetMap tiles are plain `<img>`s (CSP `img-src https:` covers them),
+fitted to the pins. The pin numbers match the badge on each card; a pin
+scrolls to its card and flashes it; each card links to Mapy.com
+("Na mapě") for the real, zoomable map. The section only renders when
+something has coordinates. Legal: the OSM tiles are in the outbound-calls
+inventory, the zpracovatelé table and policy v8 ch. 7.
 
 Strings live in the `planning` namespace (`messages/{cs,en}/planning.json`).
 

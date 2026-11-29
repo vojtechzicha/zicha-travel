@@ -18,7 +18,10 @@
     "title": "Kde bychom spali",
     "count": "{count, plural, one {# chalupa} few {# chalupy} other {# chalup}}",
     "viewListing": "Prohlédnout nabídku",
-    "limitedNote": "V ostatních termínech je obsazená."
+    "limitedNote": "V ostatních termínech je obsazená.",
+    "openPhotos": "Prohlédnout fotky: {name}",
+    "photoCount": "{count, plural, one {# fotka} few {# fotky} other {# fotek}}",
+    "onMap": "Na mapě"
   },
   "cta": {
     "label": "Hlasování",
@@ -143,5 +146,11 @@
     },
     "usedTitle": "Odkaz už byl použit",
     "usedBody": "Tenhle odkaz slouží jen jednou a už byl použitý. Hlas je v pořádku: na stránce chaty ho uvidíš po přihlášení."
+  },
+  "map": {
+    "title": "Kde to bude",
+    "hint": "klepni na číslo",
+    "destination": "Cíl cesty",
+    "pinLabel": "Ukázat {name}"
   }
 }

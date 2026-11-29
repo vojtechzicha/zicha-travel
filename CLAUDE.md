@@ -240,9 +240,18 @@ A Payload CMS-based expense tracking system for managing group trips and shared 
    `TripVotes.ts` — admin group "Planning")
    - The planning phase ("Plánujeme", `docs/PRD-planovani.md`): while
      `Chata.planningEnabled` is on, the frontend shows ONLY the
-     `PlanningView` poll — candidate date windows, candidate cottages
-     (optionally limited to some windows; empty `dateOptions` = all), and
-     a vote form. Anonymous voting creates the account (magic link,
+     `PlanningView` poll (plus the chata's custom tabs, e.g. "Okolí") —
+     candidate date windows, candidate cottages (optionally limited to
+     some windows; empty `dateOptions` = all; a photo gallery from
+     `image` + `photos` in the shared `PhotoLightbox`, which swipes on
+     phones), a "Kde to bude" map, and a vote form. The map
+     (`PlanningMap.tsx`, pure maths in `src/lib/staticMap.ts`) is static
+     OpenStreetMap tiles as `<img>`s with the options' `lat`/`lng` as
+     numbered pins (numbers match the cards) and the chata destination as
+     a labelled pin; cards link to Mapy.com. No map library, CSP
+     unchanged; the OSM tiles are disclosed in the policy (v8 ch. 7) and
+     the outbound-calls inventory. Listing links render only when
+     http(s). Anonymous voting creates the account (magic link,
      Turnstile, rate limits — same posture as claim registration) but
      records NO participant and NO vote until the magic-link click verifies
      the email: the selection rides the link's returnTo as `pv_*` intent
@@ -483,7 +492,7 @@ API payload, no new endpoints).
 - **"Vlastní záložky"** (`customTabs`: title ≤ 24 chars, icon select,
   `content` richText): admin-authored tabs rendered after the built-in
   ones (`?view=custom&tab=<row id>`; a stale id falls back to the default
-  view; hidden during planning). Lexical JSON, NEVER raw HTML: chata
+  view; shown during planning too, next to the poll). Lexical JSON, NEVER raw HTML: chata
   admins aren't all superadmins, the page is public and the session cookie
   spans every subdomain, so admin markup would be stored XSS. The field's
   editor drops relationship embeds and internal links

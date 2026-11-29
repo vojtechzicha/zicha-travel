@@ -102,6 +102,54 @@ export const TripAccommodationOptions: CollectionConfig = {
       },
     },
     {
+      name: 'photos',
+      type: 'upload',
+      relationTo: 'media',
+      hasMany: true,
+      label: { en: 'More photos', cs: 'Další fotky' },
+      admin: {
+        description: {
+          en: 'Gallery behind the card photo: a tap on the card opens all of them. The card photo above stays the cover.',
+          cs: 'Galerie za fotkou na kartě: klepnutím na kartu se otevřou všechny. Fotka na kartě výše zůstává titulní.',
+        },
+      },
+    },
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'lat',
+          type: 'number',
+          label: { en: 'Latitude', cs: 'Zeměpisná šířka' },
+          min: -90,
+          max: 90,
+          admin: {
+            width: '50%',
+            step: 0.000001,
+            description: {
+              en: 'Pin on the planning map, e.g. 54.1712',
+              cs: 'Špendlík na mapě v plánování, např. 54.1712',
+            },
+          },
+        },
+        {
+          name: 'lng',
+          type: 'number',
+          label: { en: 'Longitude', cs: 'Zeměpisná délka' },
+          min: -180,
+          max: 180,
+          admin: {
+            width: '50%',
+            step: 0.000001,
+            description: {
+              en: 'e.g. 15.2845. Both are needed for the pin.',
+              cs: 'např. 15.2845. Špendlík potřebuje obě hodnoty.',
+            },
+          },
+        },
+      ],
+    },
+    {
       name: 'dateOptions',
       type: 'relationship',
       relationTo: 'trip-date-options',

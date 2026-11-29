@@ -56,12 +56,15 @@ export default function SpravaContentEn() {
             items={[
               <>
                 Tick <strong>Planning phase (voting) is on</strong> in the chata form and write
-                the intro text. The public page then shows only the planning view.
+                the intro text. The public page then shows only the planning view and the
+                custom tabs, for example an &ldquo;Area&rdquo; tab about the place.
               </>,
               <>
                 The candidate dates and cottages live in the <strong>Planning</strong> admin
                 group. A cottage can be limited to some of the dates; an empty field means it
-                works for all of them.
+                works for all of them. The card photo is the cover, and a tap on the card opens
+                the other photos too. With a latitude and longitude, the cottage gets a pin on
+                the map above the cards.
               </>,
               <>
                 A vote cast without signing in waits under <strong>Pending votes</strong> (the
