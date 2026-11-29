@@ -2,7 +2,7 @@
 
 zicha.travel
 
-Effective from: 29 November 2026 (version 8)
+Effective from: 29 November 2026 (version 9)
 
 ## 1. Who the controller is
 
@@ -44,7 +44,8 @@ parent paying for a child), room and bed assignment, seat in a car or on
 public transport, expense shares, advances and refunds, joint account
 membership, and the resulting settlement (who owes whom how much). When the
 trip was put to a vote, this also includes the vote: which dates work for
-the participant and which places they like.
+the participant, which places they like, and any place they suggested
+themselves.
 
 **About signed-in users, in addition:** the account email, last login time,
 and, when you sign in with Microsoft, Google or Apple, the identifier and
@@ -115,7 +116,8 @@ interest: so that you and the chata's admins can find out afterwards what
 Claude changed, and fix it.
 
 **Emails.** We send operational messages only: login links, confirmations of
-a trip planning vote, notifications to chata admins about new planning votes,
+a trip planning vote, notifications to chata admins about new planning votes
+and suggested places,
 decisions on claim requests, requests to confirm an expense somebody recorded
 on your behalf, and, for the banker, the list of items to add to the Rohlík
 cart by hand and the beer order summary when they ask for it. No marketing.
@@ -170,7 +172,7 @@ visitors see just the count.
 Without signing in, a visitor can never see: anyone's bank details except
 the banker's, receipts, email addresses, the "Keys and Wi-Fi" section,
 expenses waiting for confirmation, private expenses, or planning votes
-(who joined and what suits them); votes are visible only to the chata's
+(who joined, what suits them and who suggested which place); votes are visible only to the chata's
 signed-in participants and its admins. A participant's bank details are
 visible only to that participant (through their account), the signed-in
 banker and the admins of that chata; the banker's bank details are public
@@ -426,6 +428,7 @@ Vojtěch Zicha,
 
 | Version | Effective | What changed |
 | --- | --- | --- |
+| 9 | 29 November 2026 | Suggesting places to stay during trip planning: who suggested which place, and the heads-up to chata admins about a new suggestion; additions to sections 3, 4 and 6. |
 | 8 | 29 November 2026 | Map of the places to stay during trip planning: your browser loads the map tiles from OpenStreetMap; addition to section 7. |
 | 7 | 14 November 2026 | Claude connection: connecting the Claude assistant to your own account, the connection records and the change log; Anthropic as a service the user chooses; additions to sections 3, 4, 6, 7, 8, 9, 14 and 15. |
 | 6 | 14 October 2026 | Beer order: the kegs and the tap participants pick from the shop's price list, and the order summary for the banker; who chips in for what, and the expense a closed list becomes; additions to sections 3, 4, 6 and 9. |

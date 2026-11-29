@@ -1,9 +1,17 @@
 import { APIError, type CollectionConfig } from 'payload'
 import { canManageChata, chataScopedAccess, refId } from '../lib/access'
+import {
+  deleteProposalEndpoint,
+  proposeAccommodationEndpoint,
+  updateProposalEndpoint,
+} from '../utils/accommodationProposals'
 
 // Candidate cottages of a chata in the planning phase ("Plánujeme" —
 // docs/PRD-planovani.md). Public read; an option can be limited to some of
 // the chata's date options (a place already booked for one weekend).
+// Participants suggest places of their own from the page ("Navrhnout
+// ubytování") through the endpoints below; collection access stays with
+// the chata's admins.
 export const TripAccommodationOptions: CollectionConfig = {
   slug: 'trip-accommodation-options',
   labels: {
@@ -12,7 +20,7 @@ export const TripAccommodationOptions: CollectionConfig = {
   },
   admin: {
     useAsTitle: 'name',
-    defaultColumns: ['name', 'chata', 'locationNote'],
+    defaultColumns: ['name', 'chata', 'locationNote', 'proposedBy'],
     group: { en: 'Planning', cs: 'Plánování' },
     description: {
       en: 'Candidate places to stay, voted on while the chata is in the planning phase.',
@@ -25,6 +33,7 @@ export const TripAccommodationOptions: CollectionConfig = {
     update: chataScopedAccess,
     delete: chataScopedAccess,
   },
+  endpoints: [proposeAccommodationEndpoint, updateProposalEndpoint, deleteProposalEndpoint],
   hooks: {
     beforeChange: [
       ({ data, originalDoc, req }) => {
@@ -148,6 +157,25 @@ export const TripAccommodationOptions: CollectionConfig = {
           },
         },
       ],
+    },
+    {
+      name: 'proposedBy',
+      type: 'relationship',
+      relationTo: 'participants',
+      // never populated: the option is public, the participant doc is not
+      maxDepth: 0,
+      label: { en: 'Suggested by', cs: 'Navrhl(a)' },
+      admin: {
+        position: 'sidebar',
+        description: {
+          en: 'The participant who suggested this place on the planning page. They can edit or delete it there. Empty = entered in the admin.',
+          cs: 'Účastník, který chalupu navrhl na plánovací stránce. Může ji tam upravit nebo smazat. Prázdné = zadáno v administraci.',
+        },
+      },
+      filterOptions: ({ data }) => {
+        if (data?.chata) return { chata: { equals: data.chata } }
+        return false
+      },
     },
     {
       name: 'dateOptions',

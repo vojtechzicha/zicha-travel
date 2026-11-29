@@ -248,7 +248,16 @@ A Payload CMS-based expense tracking system for managing group trips and shared 
      (`PlanningMap.tsx`, pure maths in `src/lib/staticMap.ts`) is static
      OpenStreetMap tiles as `<img>`s with the options' `lat`/`lng` as
      numbered pins (numbers match the cards) and the chata destination as
-     a labelled pin; cards link to Mapy.com. No map library, CSP
+     a labelled pin; + / −, pinch and Ctrl/⌘ + wheel zoom it out to
+     Central Europe, drag pans, "Zpět na chalupy" re-fits; cards link to
+     Mapy.com. **"Navrhnout ubytování"**: participants of the chata (and
+     chata admins) suggest places of their own through
+     `POST /api/trip-accommodation-options/propose` and edit/delete their
+     own via `/:id/proposal` (admins any); the endpoints whitelist name,
+     link (http(s) only), location, description and dates and stamp
+     `proposedBy`; admins get an email. Rules in `src/lib/planning.ts`,
+     endpoints in `src/utils/accommodationProposals.ts`, MCP tools
+     `propose_/update_/delete_accommodation`; see the PRD. No map library, CSP
      unchanged; the OSM tiles are disclosed in the policy (v8 ch. 7) and
      the outbound-calls inventory. Listing links render only when
      http(s). Anonymous voting creates the account (magic link,
@@ -1006,7 +1015,8 @@ decision record; the controller's decisions 1–13 there BIND future work):
   a user cleans all references (`src/utils/userCleanup.ts`).
 - **Rights machinery** (`src/utils/participantRights.ts`): participant
   form buttons export a per-person JSON bundle (equal-split expenses
-  included — they carry no weight rows) and anonymize in place (identity
+  included — they carry no weight rows; the planning vote, suggested
+  places and the account's unconfirmed votes too) and anonymize in place (identity
   out, arithmetic intact). Anonymizing also DELETES the linked account,
   since that is where the email lives; it is kept, and the admin told so,
   only when the account owns participants on other trips or is an admin

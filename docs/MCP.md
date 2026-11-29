@@ -70,7 +70,7 @@ should be able to use it.
 | Nákup | `get_shopping_list`, `search_rohlik_products`, `add_/update_/delete_shopping_item`, `send_shopping_to_rohlik` |
 | Pivo | `get_beer_order` (optionally with the catalog), `add_/update_/delete_beer_item`, `change_bar_taps`, `email_beer_order_summary` |
 | Lists | `close_list`, `set_list_opt_out` |
-| Planning | `get_planning`, `submit_vote`, `withdraw_vote` |
+| Planning | `get_planning`, `submit_vote`, `withdraw_vote`, `propose_accommodation`, `update_accommodation`, `delete_accommodation` |
 | Claims | `claim_participant`, `cancel_claim` |
 | History | `list_recent_changes` (this account's connector writes) |
 

@@ -12,7 +12,12 @@ import { bankFieldVisibilityFor, findLockedParticipants } from '@/utils/particip
 import { isCountedExpense, normalizePayer, payerAccountIds } from '@/lib/expenseAuthoring'
 import { canViewPrivateExpense, visiblePrivatePayerIds } from '@/lib/privateExpenses'
 import type { ViewerClaim } from '@/lib/claimRequests'
-import { canSeePlanningResults, type PlanningPayload } from '@/lib/planning'
+import {
+  canEditAccommodation,
+  canProposeAccommodation,
+  canSeePlanningResults,
+  type PlanningPayload,
+} from '@/lib/planning'
 import { mapPoint } from '@/lib/staticMap'
 import { confirmPendingVotesForUser, pendingVoteIntentFor } from '@/utils/pendingVotes'
 import { canEditShoppingItem, type ShoppingPayload } from '@/lib/shopping'
@@ -361,6 +366,9 @@ export async function GET(
         payload.find({
           collection: 'trip-accommodation-options',
           where: { chata: { equals: chata.id } },
+          // oldest first: suggestions join at the end, and the card numbers
+          // (shared with the map pins) stay put when one is added
+          sort: 'createdAt',
           limit: 100,
           depth: 1,
         }),
@@ -391,21 +399,45 @@ export async function GET(
           dateTo: option.dateTo,
           note: option.note ?? null,
         })),
-        accommodations: accommodationsResult.docs.map((option: any) => ({
-          id: option.id,
-          name: option.name,
-          locationNote: option.locationNote ?? null,
-          url: option.url ?? null,
-          description: option.description ?? null,
-          imageUrl:
-            typeof option.image === 'object' && option.image?.url ? option.image.url : null,
-          photos: [option.image, ...(option.photos || [])]
-            .filter((m: any) => typeof m === 'object' && m?.url)
-            .map((m: any) => ({ url: m.url as string, alt: (m.alt as string) || null })),
-          lat: mapPoint(option.lat, option.lng)?.lat ?? null,
-          lng: mapPoint(option.lat, option.lng)?.lng ?? null,
-          dateOptionIds: (option.dateOptions || []).map((ref: unknown) => Number(refId(ref))),
-        })),
+        accommodations: accommodationsResult.docs.map((option: any) => {
+          // "Navrhnout ubytování": who suggested it. Only {id, name}, never
+          // the participant doc, and the name only for viewers who may see
+          // the results (anonymous renders carry no participant names)
+          const proposerId =
+            option.proposedBy != null ? Number(refId(option.proposedBy)) : null
+          return {
+            id: option.id,
+            name: option.name,
+            locationNote: option.locationNote ?? null,
+            url: option.url ?? null,
+            description: option.description ?? null,
+            imageUrl:
+              typeof option.image === 'object' && option.image?.url ? option.image.url : null,
+            photos: [option.image, ...(option.photos || [])]
+              .filter((m: any) => typeof m === 'object' && m?.url)
+              .map((m: any) => ({ url: m.url as string, alt: (m.alt as string) || null })),
+            lat: mapPoint(option.lat, option.lng)?.lat ?? null,
+            lng: mapPoint(option.lat, option.lng)?.lng ?? null,
+            dateOptionIds: (option.dateOptions || []).map((ref: unknown) => Number(refId(ref))),
+            proposedBy:
+              proposerId != null
+                ? {
+                    participantId: proposerId,
+                    name: canSeeResults
+                      ? (participantsResult.docs.find((p: any) => p.id === proposerId)?.name ??
+                        null)
+                      : null,
+                  }
+                : null,
+            canEdit:
+              user != null &&
+              canEditAccommodation({
+                canManage: viewer.canViewAll,
+                proposedByParticipantId: proposerId,
+                ownParticipantIds: viewer.linkedParticipantIds,
+              }),
+          }
+        }),
         voteCount: votes.length,
         votes: canSeeResults ? votes : null,
         viewerVoted: votes.some((vote) => ownIds.has(String(vote.participantId))),
@@ -414,6 +446,11 @@ export async function GET(
           const point = mapPoint(chata.destinationLat, chata.destinationLng)
           return point ? { ...point, label: chata.location ?? null } : null
         })(),
+        canPropose: canProposeAccommodation({
+          authenticated: user != null,
+          canManage: viewer.canViewAll,
+          linkedParticipantIds: viewer.linkedParticipantIds,
+        }),
       }
     }
 

@@ -2,7 +2,7 @@
 
 Služba zicha.travel
 
-Účinnost od: 29. 11. 2026 (verze 8)
+Účinnost od: 29. 11. 2026 (verze 9)
 
 ## 1. Kdo je správce
 
@@ -43,7 +43,7 @@ dítě), přiřazení k pokoji a posteli, místo v autě nebo spoji veřejné
 dopravy, podíly na výdajích, zálohy a vratky, členství ve společném účtu a
 výsledné vyrovnání (kdo komu kolik dluží). Pokud se o podobě výletu
 hlasovalo, patří sem i hlas: které termíny účastníkovi vyhovují a která
-ubytování se mu líbí.
+ubytování se mu líbí, případně i ubytování, které sám navrhl.
 
 **O přihlášených uživatelích navíc:** e-mail účtu, čas posledního přihlášení,
 při přihlášení přes Microsoft, Google nebo Apple identifikátor a e-mail
@@ -115,8 +115,8 @@ Záznam změn vedeme z oprávněného zájmu: abyste vy i správce chaty mohli
 zpětně zjistit, co Claude změnil, a opravit to.
 
 **E-maily.** Posíláme jen provozní zprávy: přihlašovací odkazy, potvrzení
-hlasu při plánování výletu, upozornění správcům chaty na nové hlasy při
-plánování, rozhodnutí o žádostech o propojení, žádosti o potvrzení výdaje,
+hlasu při plánování výletu, upozornění správcům chaty na nové hlasy a
+navržená ubytování při plánování, rozhodnutí o žádostech o propojení, žádosti o potvrzení výdaje,
 který za vás zapsal někdo jiný, a pokladníkovi seznam věcí, které musí do
 košíku na Rohlíku přidat ručně, a shrnutí objednávky piva, když si o něj
 řekne. Žádný marketing.
@@ -166,7 +166,7 @@ neskládá, vidí jen přihlášení; nepřihlášení vidí jen počet.
 Bez přihlášení naopak nikdy není vidět: bankovní spojení kohokoli kromě
 pokladníka, účtenky, e-mailové adresy, sekce „Klíče a Wi-Fi", výdaje
 čekající na potvrzení, soukromé výdaje a hlasy z plánování výletu (kdo se
-přidal a co komu vyhovuje); hlasy vidí jen přihlášení účastníci dané chaty
+přidal, co komu vyhovuje a kdo které ubytování navrhl); hlasy vidí jen přihlášení účastníci dané chaty
 a její správci. Bankovní spojení účastníka vidí jen on sám (přes
 svůj účet), přihlášený pokladník a správci dané chaty; pokladníkovo
 bankovní spojení je veřejné, protože bez něj by nefungovalo anonymní
@@ -414,6 +414,7 @@ Vojtěch Zicha,
 
 | Verze | Účinnost | Co se změnilo |
 | --- | --- | --- |
+| 9 | 29. 11. 2026 | Navrhování ubytování při plánování výletu: kdo které ubytování navrhl a upozornění správcům chaty na nový návrh; doplnění kapitol 3, 4 a 6. |
 | 8 | 29. 11. 2026 | Mapa ubytování při plánování výletu: dlaždice mapy stahuje prohlížeč od OpenStreetMap; doplnění kapitoly 7. |
 | 7 | 14. 11. 2026 | Propojení s Claude: připojení asistenta Claude k vlastnímu účtu, údaje o připojení a záznam změn; Anthropic jako služba, kterou si vybírá uživatel; doplnění kapitol 3, 4, 6, 7, 8, 9, 14 a 15. |
 | 6 | 14. 10. 2026 | Objednávka sudového piva: sudy a výčep, které účastníci vyberou z ceníku obchodu, a shrnutí objednávky pro pokladníka; kdo se na co skládá a výdaj z uzavřeného seznamu; doplnění kapitol 3, 4, 6 a 9. |

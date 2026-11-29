@@ -53,7 +53,8 @@ const payerMatches = (payer: unknown, participantId: string): boolean => {
  * Everything the system holds about ONE participant, without other
  * people's data: their own rows, their shares/invitations on expenses
  * (other participants' weights are not included), their prepayments,
- * joint-account membership, the linked account and its claim requests.
+ * joint-account membership, their planning vote and suggested places,
+ * the linked account with its claim requests and unconfirmed votes.
  */
 export async function exportParticipantBundle(payload: Payload, participantId: number | string) {
   const pid = String(participantId)
@@ -175,10 +176,60 @@ export async function exportParticipantBundle(payload: Payload, participantId: n
     ]
   })
 
+  // The trip poll ("Plánujeme"): their vote, with option labels so the
+  // export reads on its own, and the places they suggested
+  // ("Navrhnout ubytování")
+  const [votes, dateOptions, accommodationOptions] = await Promise.all([
+    payload.find({
+      collection: 'trip-votes',
+      where: { participant: { equals: participant.id } },
+      limit: 100,
+      depth: 0,
+      overrideAccess: true,
+    }),
+    payload.find({
+      collection: 'trip-date-options',
+      where: { chata: { equals: chataId } },
+      limit: 100,
+      depth: 0,
+      overrideAccess: true,
+    }),
+    payload.find({
+      collection: 'trip-accommodation-options',
+      where: { chata: { equals: chataId } },
+      limit: 200,
+      depth: 0,
+      overrideAccess: true,
+    }),
+  ])
+  const dateLabel = new Map(dateOptions.docs.map((d) => [String(d.id), d.label ?? null]))
+  const placeName = new Map(accommodationOptions.docs.map((a) => [String(a.id), a.name]))
+  const planningVotes = votes.docs.map((v) => ({
+    id: v.id,
+    dates: (v.dates ?? []).map((ref) => ({ id: Number(refId(ref)), label: dateLabel.get(refId(ref)) ?? null })),
+    accommodations: (v.accommodations ?? []).map((ref) => ({
+      id: Number(refId(ref)),
+      name: placeName.get(refId(ref)) ?? null,
+    })),
+    createdAt: v.createdAt,
+    updatedAt: v.updatedAt,
+  }))
+  const proposedAccommodations = accommodationOptions.docs
+    .filter((a) => involvesParticipant(a.proposedBy, pid))
+    .map((a) => ({
+      id: a.id,
+      name: a.name,
+      url: a.url ?? null,
+      locationNote: a.locationNote ?? null,
+      description: a.description ?? null,
+      createdAt: a.createdAt,
+    }))
+
   // Linked account, its authored expenses and claim requests
   let account: Record<string, unknown> | null = null
   let authoredExpenses: Array<Record<string, unknown>> = []
   let claimRequests: Array<Record<string, unknown>> = []
+  let pendingVotes: Array<Record<string, unknown>> = []
   const accountId = participant.account != null ? refId(participant.account) : null
   if (accountId != null) {
     const user = await payload
@@ -207,6 +258,26 @@ export async function exportParticipantBundle(payload: Payload, participantId: n
         depth: 0,
         overrideAccess: true,
       })
+      // Unconfirmed poll votes filed under this account ("Nepotvrzené
+      // hlasy"): the name and selection somebody typed, for any chata
+      const pending = await payload.find({
+        collection: 'pending-votes',
+        where: { user: { equals: user.id } },
+        limit: 1000,
+        depth: 0,
+        overrideAccess: true,
+      })
+      pendingVotes = pending.docs.map((row) => ({
+        id: row.id,
+        chata: row.chata != null ? Number(refId(row.chata)) : null,
+        name: row.name,
+        status: row.status,
+        dateOptionIds: (row.dates ?? []).map((ref) => Number(refId(ref))),
+        accommodationOptionIds: (row.accommodations ?? []).map((ref) => Number(refId(ref))),
+        source: row.source ?? null,
+        createdAt: row.createdAt,
+        confirmedAt: row.confirmedAt ?? null,
+      }))
       authoredExpenses = authored.docs.map((e) => ({
         id: e.id,
         title: e.title,
@@ -252,9 +323,12 @@ export async function exportParticipantBundle(payload: Payload, participantId: n
     expenses: expenseRows,
     prepayments: prepaymentRows,
     jointAccounts: ownJointAccounts.map((ja) => ({ id: ja.id, name: ja.name })),
+    planningVotes,
+    proposedAccommodations,
     account,
     authoredExpenses,
     claimRequests,
+    pendingVotes,
   }
 }
 

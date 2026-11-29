@@ -46,9 +46,14 @@ export const planningTools = [
           description: a.description,
           photos: (a.photos ?? []).map((photo: any) => `${caller.origin}${photo.url}`),
           location: a.lat != null && a.lng != null ? { lat: a.lat, lng: a.lng } : null,
+          proposed_by: a.proposedBy
+            ? (a.proposedBy.name ?? names.get(String(a.proposedBy.participantId)) ?? 'a participant')
+            : null,
+          you_can_edit: a.canEdit === true,
           available_in: a.dateOptionIds.length === 0 ? 'all windows' : a.dateOptionIds.map((id: number) => dateLabel.get(id) ?? id),
         })),
         destination: p.destination ?? null,
+        you_can_propose: p.canPropose === true,
         vote_count: p.voteCount,
         you_voted: p.viewerVoted,
         your_participants: ownParticipants(data),
@@ -132,6 +137,116 @@ export const planningTools = [
       const result = expectOk(await callApi<any>(caller, 'POST', 'trip-votes/withdraw', { body }), 'Withdrawing the vote')
       await audit(caller, { tool: 'withdraw_vote', action: 'withdraw', chata: data.ref.id, collection: 'trip-votes', request: body })
       return result
+    },
+  }),
+
+  defineTool({
+    name: 'propose_accommodation',
+    title: 'Suggest a place to stay',
+    description:
+      '"Navrhnout ubytování": adds a place of your own to the trip poll while the chata is in ' +
+      'planning, next to the ones the admin entered. Everyone can then vote for it and the chata ' +
+      'admins get an email. Only people with a participant in the chata (or its admins). ' +
+      '`date_option_ids` = the windows it is free in (omit = all). Photos stay with the admin.',
+    access: 'write',
+    input: {
+      chata: ref,
+      name: z.string().trim().min(1).max(120),
+      url: z.string().trim().max(1000).optional(),
+      location_note: z.string().trim().max(120).optional(),
+      description: z.string().trim().max(600).optional(),
+      date_option_ids: z.array(idRef).max(50).optional(),
+      dry_run: z.boolean().optional(),
+    },
+    handler: async (args, caller) => {
+      const data = await loadChata(caller, args.chata)
+      if (!data.planning) throw new ToolError(`${data.ref.name} is not in planning.`)
+      const body = {
+        chataId: data.ref.id,
+        name: args.name,
+        url: args.url ?? null,
+        locationNote: args.location_note ?? null,
+        description: args.description ?? null,
+        dateOptionIds: args.date_option_ids ?? data.planning.dateOptions.map((d: any) => d.id),
+      }
+      if (args.dry_run) return { dry_run: true, would_create: body }
+      const result = expectOk(
+        await callApi<any>(caller, 'POST', 'trip-accommodation-options/propose', { body }),
+        'Suggesting the place',
+      )
+      await audit(caller, {
+        tool: 'propose_accommodation',
+        action: 'create',
+        chata: data.ref.id,
+        collection: 'trip-accommodation-options',
+        documentId: result?.id ?? null,
+        request: body,
+      })
+      return result
+    },
+  }),
+
+  defineTool({
+    name: 'update_accommodation',
+    title: 'Edit a suggested place',
+    description:
+      'Rewrites a place in the trip poll (id from get_planning cottages). Yours to edit when you ' +
+      'suggested it; chata admins edit any. Send every field you want to keep: what you leave ' +
+      'out is cleared (name is required).',
+    access: 'write',
+    input: {
+      accommodation_id: idRef,
+      name: z.string().trim().min(1).max(120),
+      url: z.string().trim().max(1000).optional(),
+      location_note: z.string().trim().max(120).optional(),
+      description: z.string().trim().max(600).optional(),
+      date_option_ids: z.array(idRef).max(50).optional(),
+    },
+    handler: async (args, caller) => {
+      const body: Record<string, unknown> = {
+        name: args.name,
+        url: args.url ?? null,
+        locationNote: args.location_note ?? null,
+        description: args.description ?? null,
+      }
+      if (args.date_option_ids) body.dateOptionIds = args.date_option_ids
+      const result = expectOk(
+        await callApi<any>(caller, 'PATCH', `trip-accommodation-options/${args.accommodation_id}/proposal`, {
+          body,
+        }),
+        'Editing the place',
+      )
+      await audit(caller, {
+        tool: 'update_accommodation',
+        action: 'update',
+        collection: 'trip-accommodation-options',
+        documentId: args.accommodation_id,
+        request: body,
+      })
+      return result
+    },
+  }),
+
+  defineTool({
+    name: 'delete_accommodation',
+    title: 'Delete a suggested place',
+    description:
+      'Removes a place from the trip poll; votes for it lose just that place. Your own ' +
+      'suggestions only (chata admins: any). Confirm with the user first.',
+    access: 'delete',
+    input: { accommodation_id: idRef },
+    handler: async ({ accommodation_id }, caller) => {
+      const result = expectOk(
+        await callApi<any>(caller, 'DELETE', `trip-accommodation-options/${accommodation_id}/proposal`),
+        'Deleting the place',
+      )
+      await audit(caller, {
+        tool: 'delete_accommodation',
+        action: 'delete',
+        collection: 'trip-accommodation-options',
+        documentId: accommodation_id,
+      })
+      return result ?? { ok: true }
     },
   }),
 

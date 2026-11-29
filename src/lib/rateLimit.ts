@@ -83,6 +83,8 @@ export const RATE_LIMITS = {
   decidePerIp: { limit: 30, windowMs: 60 * 60 * 1000 },
   /** Rohlík product searches per signed-in account (typing in the shopping list) */
   rohlikSearchPerUser: { limit: 60, windowMs: 60 * 1000 },
+  /** "Navrhnout ubytování" suggestions per signed-in account */
+  accommodationProposalPerUser: { limit: 20, windowMs: 60 * 60 * 1000 },
 } as const
 
 /** Minimum pause between two magic-link emails to the SAME address —

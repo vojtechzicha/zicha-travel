@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  MAX_USER_ZOOM,
+  MIN_ZOOM,
+  cameraOf,
+  panCamera,
+  viewOf,
+  zoomCamera,
   MAX_ZOOM,
   TILE_SIZE,
   fitView,
@@ -108,5 +114,58 @@ describe('mapyLink', () => {
     expect(mapyLink(praha)).toBe(
       'https://mapy.com/fnc/v1/showmap?mapset=outdoor&center=14.437800,50.075500&zoom=16&marker=true',
     )
+  })
+})
+
+describe('camera (zoom and drag)', () => {
+  const fitted = fitView([grzybowo, kolobrzeg], 600, 300)!
+
+  it('round-trips a view through its camera', () => {
+    expect(viewOf(cameraOf(fitted), 600, 300)).toEqual(fitted)
+  })
+
+  it('zooms out around the centre, keeping the centre point put', () => {
+    const cam = cameraOf(fitted)
+    const out = zoomCamera(cam, -1, 600, 300)
+    expect(out.zoom).toBe(cam.zoom - 1)
+    expect(out.centerX).toBeCloseTo(cam.centerX / 2)
+    expect(out.centerY).toBeCloseTo(cam.centerY / 2)
+  })
+
+  it('keeps the spot under the cursor where it is', () => {
+    const cam = cameraOf(fitted)
+    const before = pinPosition(fitted, kolobrzeg)
+    const zoomed = viewOf(zoomCamera(cam, 1, 600, 300, before.left, before.top), 600, 300)
+    const after = pinPosition(zoomed, kolobrzeg)
+    expect(after.left).toBeCloseTo(before.left, 0)
+    expect(after.top).toBeCloseTo(before.top, 0)
+  })
+
+  it('stops at Central Europe on the way out and at street level on the way in', () => {
+    const cam = cameraOf(fitted)
+    expect(zoomCamera({ ...cam, zoom: MIN_ZOOM }, -1, 600, 300).zoom).toBe(MIN_ZOOM)
+    expect(zoomCamera({ ...cam, zoom: MAX_USER_ZOOM }, 1, 600, 300).zoom).toBe(MAX_USER_ZOOM)
+  })
+
+  it('at the furthest zoom Prague and the Baltic coast both fit on the map', () => {
+    let cam = cameraOf(fitted)
+    for (let i = 0; i < 20; i++) cam = zoomCamera(cam, -1, 600, 300)
+    const view = viewOf(cam, 600, 300)
+    for (const point of [praha, grzybowo]) {
+      const pin = pinPosition(view, point)
+      expect(pin.left).toBeGreaterThan(0)
+      expect(pin.left).toBeLessThan(600)
+      expect(pin.top).toBeGreaterThan(0)
+      expect(pin.top).toBeLessThan(300)
+    }
+  })
+
+  it('drags the map with the hand', () => {
+    const cam = cameraOf(fitted)
+    const moved = viewOf(panCamera(cam, 100, -50), 600, 300)
+    const before = pinPosition(fitted, grzybowo)
+    const after = pinPosition(moved, grzybowo)
+    expect(after.left - before.left).toBeCloseTo(100, 0)
+    expect(after.top - before.top).toBeCloseTo(-50, 0)
   })
 })

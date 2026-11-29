@@ -718,6 +718,10 @@ export interface TripAccommodationOption {
    */
   lng?: number | null;
   /**
+   * The participant who suggested this place on the planning page. They can edit or delete it there. Empty = entered in the admin.
+   */
+  proposedBy?: (number | null) | Participant;
+  /**
    * Date options this place is available for. Empty = available for all of them.
    */
   dateOptions?: (number | TripDateOption)[] | null;
@@ -744,27 +748,6 @@ export interface Media {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
-}
-/**
- * Votes cast on the planning page. Created by the public vote form; edit only to fix mistakes.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "trip-votes".
- */
-export interface TripVote {
-  id: number;
-  /**
-   * Who voted. On a new vote, save right after picking the participant — the chata is derived from them and unlocks the date and place fields.
-   */
-  participant: number | Participant;
-  /**
-   * Derived from the participant — drives admin-scoped access
-   */
-  chata?: (number | null) | Chata;
-  dates?: (number | TripDateOption)[] | null;
-  accommodations?: (number | TripAccommodationOption)[] | null;
-  updatedAt: string;
-  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -865,6 +848,27 @@ export interface User {
     | null;
   password?: string | null;
   collection: 'users';
+}
+/**
+ * Votes cast on the planning page. Created by the public vote form; edit only to fix mistakes.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "trip-votes".
+ */
+export interface TripVote {
+  id: number;
+  /**
+   * Who voted. On a new vote, save right after picking the participant — the chata is derived from them and unlocks the date and place fields.
+   */
+  participant: number | Participant;
+  /**
+   * Derived from the participant — drives admin-scoped access
+   */
+  chata?: (number | null) | Chata;
+  dates?: (number | TripDateOption)[] | null;
+  accommodations?: (number | TripAccommodationOption)[] | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1955,6 +1959,7 @@ export interface TripAccommodationOptionsSelect<T extends boolean = true> {
   photos?: T;
   lat?: T;
   lng?: T;
+  proposedBy?: T;
   dateOptions?: T;
   updatedAt?: T;
   createdAt?: T;

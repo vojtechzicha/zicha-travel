@@ -63,6 +63,55 @@ One row per candidate cottage.
 | `image`        | upload → media                    | optional photo, the card cover  |
 | `photos`       | upload hasMany → media            | more photos; a tap on the card opens the cover + these in the lightbox (swipe on phones) |
 | `lat`, `lng`   | number                            | pin on the planning map (both or neither) |
+| `proposedBy`   | relationship → participants (maxDepth 0) | who suggested it from the page; empty = admin-entered |
+
+### "Navrhnout ubytování" — voters suggest places
+
+While planning is on, a participant of the chata (or a chata admin)
+suggests a place of their own from the page. Collection access stays
+admin-only; three endpoints on `trip-accommodation-options` authorize the
+caller themselves and write with `overrideAccess`, taking ONLY name, link,
+location note, description and available dates from the body (never the
+chata, the photo or `proposedBy`):
+
+- `POST /propose { chataId, name, url?, locationNote?, description?, dateOptionIds? }`
+  — signed in + a participant here (stamped as `proposedBy`, the oldest
+  one the account owns) or a chata admin; refused when planning is off,
+  for a duplicate (same link or name → 409 with the original's id), past
+  `MAX_ACCOMMODATION_OPTIONS` (30), and over the per-account rate limit.
+  Chata admins + superadmins get the Czech "Nový tip na ubytování" email
+  (minus the proposer), after the response.
+- `PATCH /:id/proposal` and `DELETE /:id/proposal` — the proposer (an
+  account owning the `proposedBy` participant) or a chata admin; nobody
+  else, and nobody but admins once planning is off. A PATCH without
+  `dateOptionIds` keeps the stored availability. Deleting drops the
+  place from votes (the rels rows cascade).
+
+Links must be http(s) (a bare `booking.com/…` gets `https://`), because
+they land in an `href` on a public page; the frontend also renders only
+http(s) links, admin-entered ones included. Pure rules
+(`parseAccommodationProposal`, `normalizeListingUrl`,
+`suggestNameFromListingUrl`, `canProposeAccommodation`,
+`canEditAccommodation`) in `src/lib/planning.ts`; endpoints in
+`src/utils/accommodationProposals.ts`; tests
+`accommodationProposals.int.spec.ts` (pure) and
+`accommodationProposalsApi.int.spec.ts` (role matrix, real DB). The slug
+API ships `proposedBy: { participantId, name }` (name only to viewers who
+see results), `canEdit` per option and `canPropose`; options are sorted
+oldest first so suggestions join at the end and card/pin numbers stay put.
+Claude connector: `propose_accommodation`, `update_accommodation`,
+`delete_accommodation` through the same endpoints. The participant export
+(`exportParticipantBundle`) carries the person's vote, the places they
+suggested and the account's unconfirmed votes. Privacy policy v9.
+
+UI: a dashed "Víš o jiném místě?" card ends the cottage grid. It opens
+`ProposeAccommodationSheet` (paste the link and the name fills itself in
+from it; name required, the rest optional; date chips only when the poll
+has 2+ windows), whose success step offers "Přidat do mého hlasu" (the
+vote dialog with the new place ticked). People who can't suggest yet get
+"Nejdřív hlasuj" and the vote button instead. Cards show "Navrhuje Katka"
+/ "Tvůj tip" and, for the proposer and admins, Upravit · Smazat (inline
+confirm that says how many votes the place has).
 | `dateOptions`  | relationship hasMany → trip-date-options | dates the place is available; **empty = all dates** |
 
 ### TripVotes (`trip-votes`)
@@ -260,7 +309,11 @@ unit-tested in `tests/int/staticMap.int.spec.ts`): the cottages with
 coordinates as numbered pins on one static map, plus the chata's
 destination (`destinationLat/Lng`) as a dark labelled pin. No map library:
 OpenStreetMap tiles are plain `<img>`s (CSP `img-src https:` covers them),
-fitted to the pins. The pin numbers match the badge on each card; a pin
+fitted to the pins, then movable: + / − buttons, pinch on phones and
+Ctrl/⌘ + wheel (or a trackpad pinch) on computers zoom between Central
+Europe (`MIN_ZOOM` 3) and street level, dragging pans, "Zpět na chalupy"
+re-fits. A plain wheel and a vertical swipe still scroll the page
+(`touch-action: pan-y`). The pin numbers match the badge on each card; a pin
 scrolls to its card and flashes it; each card links to Mapy.com
 ("Na mapě") for the real, zoomable map. The section only renders when
 something has coordinates. Legal: the OSM tiles are in the outbound-calls

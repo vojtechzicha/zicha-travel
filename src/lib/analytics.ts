@@ -62,6 +62,9 @@ export interface AnalyticsEvents {
   /** a pending vote turned real through the emailed confirm link */
   planning_vote_confirmed: Record<string, never>
   planning_vote_withdrawn: Record<string, never>
+  /** "Navrhnout ubytování": a voter's own place saved (new or edited) */
+  planning_place_proposed: { edited: boolean }
+  planning_place_deleted: Record<string, never>
   // 4. errors
   save_failed: { operation: string; status?: number; code?: string }
 }

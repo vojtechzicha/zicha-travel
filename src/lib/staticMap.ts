@@ -6,7 +6,11 @@
 
 export const TILE_SIZE = 256
 export const TILE_URL = 'https://tile.openstreetmap.org'
+/** closest zoom the automatic fit picks (people can zoom further in) */
 export const MAX_ZOOM = 16
+/** closest zoom people can reach with the buttons/pinch */
+export const MAX_USER_ZOOM = 18
+/** furthest out: Central Europe on a phone-sized map */
 export const MIN_ZOOM = 3
 
 export interface MapPoint {
@@ -103,6 +107,65 @@ export function tilesFor(view: MapView): Array<{ key: string; url: string; left:
 export function pinPosition(view: MapView, point: MapPoint): { left: number; top: number } {
   const p = project(point, view.zoom)
   return { left: p.x - view.originX, top: p.y - view.originY }
+}
+
+/** A view as people move it: a zoom and the world pixel at the centre. */
+export interface MapCamera {
+  zoom: number
+  centerX: number
+  centerY: number
+}
+
+export function cameraOf(view: MapView): MapCamera {
+  return {
+    zoom: view.zoom,
+    centerX: view.originX + view.width / 2,
+    centerY: view.originY + view.height / 2,
+  }
+}
+
+/** The viewport a camera shows in a width × height box. The world never
+ *  slides fully out vertically (there is nothing above the Arctic). */
+export function viewOf(camera: MapCamera, width: number, height: number): MapView {
+  const world = TILE_SIZE * 2 ** camera.zoom
+  const centerY = Math.min(Math.max(camera.centerY, height / 4), world - height / 4)
+  return {
+    zoom: camera.zoom,
+    originX: Math.round(camera.centerX - width / 2),
+    originY: Math.round(centerY - height / 2),
+    width,
+    height,
+  }
+}
+
+/**
+ * Zoom by `delta` whole levels keeping the spot under (anchorX, anchorY)
+ * (viewport pixels; default the centre) where it is, the way maps zoom
+ * towards the cursor or the pinch. Clamped to MIN_ZOOM..MAX_USER_ZOOM.
+ */
+export function zoomCamera(
+  camera: MapCamera,
+  delta: number,
+  width: number,
+  height: number,
+  anchorX = width / 2,
+  anchorY = height / 2,
+): MapCamera {
+  const zoom = Math.min(MAX_USER_ZOOM, Math.max(MIN_ZOOM, camera.zoom + delta))
+  if (zoom === camera.zoom) return camera
+  const factor = 2 ** (zoom - camera.zoom)
+  const dx = anchorX - width / 2
+  const dy = anchorY - height / 2
+  return {
+    zoom,
+    centerX: (camera.centerX + dx) * factor - dx,
+    centerY: (camera.centerY + dy) * factor - dy,
+  }
+}
+
+/** Drag the map by (dx, dy) screen pixels. */
+export function panCamera(camera: MapCamera, dx: number, dy: number): MapCamera {
+  return { ...camera, centerX: camera.centerX - dx, centerY: camera.centerY - dy }
 }
 
 /** Opens the place on Mapy.com (works in the Mapy app too). */
