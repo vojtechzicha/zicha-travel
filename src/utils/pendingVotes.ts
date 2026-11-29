@@ -24,6 +24,7 @@ import { VOTE_CONFIRM_TTL_DAYS, signVoteConfirmToken } from '../lib/pendingVotes
 import { voteAdminNotificationEmail, voteConfirmEmail } from '../lib/planningVoteEmail'
 import { claimDecisionMakers } from './claimRequests'
 import { notifyAdminsOfProposal } from './accommodationProposals'
+import { lockChataAccommodations, transactionSession } from './accommodationLock'
 
 // Server-side plumbing of planning votes (docs/PRD-planovani.md): the one
 // place a vote is written (`recordVote`), the pending rows anonymous votes
@@ -55,16 +56,6 @@ export type RecordVoteResult =
     }
   | { ok: false; error: RecordVoteError }
 
-type DbSession = { execute?: (q: unknown) => Promise<unknown> } | undefined
-
-/** The drizzle session of a Payload transaction, for raw locking SQL. */
-function transactionSession(payload: Payload, tid: number | string): DbSession {
-  return (
-    payload.db as unknown as {
-      sessions?: Record<string, { db?: DbSession }>
-    }
-  ).sessions?.[String(tid)]?.db
-}
 
 /**
  * Run `fn` inside one transaction that holds an advisory lock on
@@ -78,6 +69,8 @@ async function withVoteLock<T>(
   userId: number | string,
   chataId: number,
   fn: (req: PayloadRequest) => Promise<T>,
+  /** also hold the chata's places lock (a suggestion rides on the vote) */
+  lockAccommodations = false,
 ): Promise<T> {
   const tid = await payload.db.beginTransaction()
   if (tid == null) throw new Error('Transactions unavailable')
@@ -89,6 +82,7 @@ async function withVoteLock<T>(
         sql`SELECT pg_advisory_xact_lock(hashtext(${`vote:${userId}:${chataId}`}))`,
       )
     }
+    if (lockAccommodations) await lockChataAccommodations(payload, tid, chataId)
     const result = await fn(req)
     await payload.db.commitTransaction(tid)
     return result
@@ -310,7 +304,7 @@ async function writeVote(
       proposalCreated,
       accommodationOptionIds: voteData.accommodations,
     }
-  })
+  }, args.proposal != null)
 }
 
 /**

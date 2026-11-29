@@ -193,6 +193,20 @@ describe('propose', () => {
     expect(await remove(users.katka, katkaPlace)).toBe(404)
   })
 
+  it('two people suggesting the same place at once get one option', async () => {
+    const results = await Promise.all([
+      propose(users.katka, { name: 'Souběžný tip' }),
+      propose(users.tomas, { name: 'souběžný TIP' }),
+    ])
+    expect(results.map((r) => r.status).sort()).toEqual([200, 409])
+    const rows = await payload.find({
+      collection: 'trip-accommodation-options',
+      where: { and: [{ chata: { equals: chata.id } }, { name: { like: 'ouběžný' } }] },
+      depth: 0,
+    })
+    expect(rows.totalDocs).toBe(1)
+  })
+
   it('takes nothing once the trip is booked (planning off)', async () => {
     await payload.update({
       collection: 'chatas',
@@ -237,7 +251,7 @@ describe('propose', () => {
     // nothing of Katka's
     const katka = await exportParticipantBundle(payload, people.katka.id)
     expect(katka.planningVotes).toEqual([])
-    expect(katka.proposedAccommodations).toEqual([])
+    expect(katka.proposedAccommodations.map((p) => p.name)).not.toContain('Tomášův tip')
   })
 })
 
