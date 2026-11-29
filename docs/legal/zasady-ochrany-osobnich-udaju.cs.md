@@ -2,7 +2,7 @@
 
 Služba zicha.travel
 
-Účinnost od: 14. 11. 2026 (verze 7)
+Účinnost od: 29. 11. 2026 (verze 8)
 
 ## 1. Kdo je správce
 
@@ -213,8 +213,10 @@ neposíláme). Přihlášeným návštěvníkům stránka výletu ukazuje i náh
 ze sdíleného alba na Google Fotkách; ty prohlížeč stahuje přímo od Googlu,
 který se přitom dozví vaši IP adresu. Obrázky produktů v nákupním seznamu
 stahuje prohlížeč přímo od Rohlíku (`cdn.rohlik.cz`), který se tak také
-dozví vaši IP adresu. Odkazy na Google Kalendář a Google
-Mapy otevíráte sami.
+dozví vaši IP adresu. Mapu ubytování při plánování výletu skládáme z
+dlaždic OpenStreetMap, které prohlížeč stahuje přímo ze serverů nadace
+OpenStreetMap; ta se tak dozví vaši IP adresu. Odkazy na Google Kalendář,
+Google Mapy a Mapy.com otevíráte sami.
 
 Anthropic, provozovatel asistenta Claude, v tabulce schválně není: nepracuje
 pro nás. Když si Claude připojíte, předáváte mu údaje vy, podle svých
@@ -412,6 +414,7 @@ Vojtěch Zicha,
 
 | Verze | Účinnost | Co se změnilo |
 | --- | --- | --- |
+| 8 | 29. 11. 2026 | Mapa ubytování při plánování výletu: dlaždice mapy stahuje prohlížeč od OpenStreetMap; doplnění kapitoly 7. |
 | 7 | 14. 11. 2026 | Propojení s Claude: připojení asistenta Claude k vlastnímu účtu, údaje o připojení a záznam změn; Anthropic jako služba, kterou si vybírá uživatel; doplnění kapitol 3, 4, 6, 7, 8, 9, 14 a 15. |
 | 6 | 14. 10. 2026 | Objednávka sudového piva: sudy a výčep, které účastníci vyberou z ceníku obchodu, a shrnutí objednávky pro pokladníka; kdo se na co skládá a výdaj z uzavřeného seznamu; doplnění kapitol 3, 4, 6 a 9. |
 | 5 | 13. 10. 2026 | Společný nákup: nákupní seznam chaty a jeho propojení s Rohlíkem přes účet pokladníka; Rohlík jako nový příjemce, cookie `rohlik-oauth-state` a doplnění kapitol 3, 4, 6, 7, 9 a 11. |

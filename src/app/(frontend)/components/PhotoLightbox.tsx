@@ -2,10 +2,10 @@
 
 // Fullscreen photo viewer for the trip gallery — same portal pattern as the
 // receipt lightbox in ExpenseCard (portaled to <body>, so it carries the
-// data-app-theme attribute itself). Escape closes, arrow keys and the edge
-// buttons move between photos.
+// data-app-theme attribute itself). Escape closes; arrow keys, the edge
+// buttons and a sideways swipe move between photos.
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -45,6 +45,24 @@ export function PhotoLightbox({ photos, index, onClose, onNavigate }: PhotoLight
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index, hasMany])
 
+  // Swipe left/right on phones; a mostly vertical drag is left alone
+  const touchStart = useRef<{ x: number; y: number } | null>(null)
+  const onTouchStart = (e: React.TouchEvent) => {
+    const touch = e.touches[0]
+    touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null
+  }
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const start = touchStart.current
+    touchStart.current = null
+    const touch = e.changedTouches[0]
+    if (!hasMany || !start || !touch) return
+    const dx = touch.clientX - start.x
+    const dy = touch.clientY - start.y
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return
+    if (dx < 0) next()
+    else prev()
+  }
+
   if (!photo?.url) return null
 
   return createPortal(
@@ -52,6 +70,8 @@ export function PhotoLightbox({ photos, index, onClose, onNavigate }: PhotoLight
       data-app-theme={theme}
       className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4"
       onClick={onClose}
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
       role="dialog"
       aria-modal="true"
     >

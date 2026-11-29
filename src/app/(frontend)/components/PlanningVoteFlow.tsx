@@ -453,9 +453,9 @@ export function PlanningVoteFlow({
                         </span>
                       )}
                     </span>
-                    {place.url && (
+                    {place.url && /^https?:\/\/\S+$/i.test(place.url.trim()) && (
                       <a
-                        href={place.url}
+                        href={place.url.trim()}
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={(e) => e.stopPropagation()}

@@ -13,9 +13,12 @@ import { createPortal } from 'react-dom'
 import {
   BarChart3,
   CalendarRange,
+  Camera,
   CircleCheckBig,
   ExternalLink,
   Home,
+  Map as MapIcon,
+  MapPinned,
   Users,
 } from 'lucide-react'
 import { useTranslations, useLocale } from 'next-intl'
@@ -44,6 +47,9 @@ import {
   StatusBadge,
 } from './SheetUi'
 import { PlanningVoteFlow } from './PlanningVoteFlow'
+import { PlanningMap, type PlanningMapPin } from './PlanningMap'
+import { PhotoLightbox, type LightboxPhoto } from './PhotoLightbox'
+import { mapyLink } from '@/lib/staticMap'
 
 interface PlanningViewProps {
   chata: Chata
@@ -61,6 +67,10 @@ const PLACEHOLDER_TONES = [
   'linear-gradient(135deg, #c2b8d6, #8a7fa8)',
   'linear-gradient(135deg, #b8cdd6, #7c99a8)',
 ]
+
+// Listing links are admin-entered: render only http(s) ones as links
+const listingHref = (url: string | null | undefined): string | null =>
+  typeof url === 'string' && /^https?:\/\/\S+$/i.test(url.trim()) ? url.trim() : null
 
 function optionNights(option: { dateFrom: string; dateTo: string }): number {
   return Math.round(
@@ -86,6 +96,21 @@ export function PlanningView({
   // takes over (same FAB pattern as Finance's "Přidat výdaj")
   const ctaRef = useRef<HTMLDivElement | null>(null)
   const [ctaInView, setCtaInView] = useState(true)
+  // the cottage gallery open in the lightbox, and the card a map pin pointed at
+  const [gallery, setGallery] = useState<{ photos: LightboxPhoto[]; index: number } | null>(null)
+  const [highlightId, setHighlightId] = useState<number | null>(null)
+  const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => {
+    if (highlightTimer.current) clearTimeout(highlightTimer.current)
+  }, [])
+  const showPlace = (id: number) => {
+    document
+      .getElementById(`place-${id}`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    setHighlightId(id)
+    if (highlightTimer.current) clearTimeout(highlightTimer.current)
+    highlightTimer.current = setTimeout(() => setHighlightId(null), 1800)
+  }
 
   // "Nepotvrzené hlasy" (docs/PRD-planovani.md): the slug API already tried
   // to record the signed-in viewer's pending vote; what it ships here is
@@ -155,6 +180,14 @@ export function PlanningView({
   )
   const availableCountFor = (dateId: number) =>
     planning.accommodations.filter((place) => accommodationAvailableFor(place, [dateId])).length
+
+  // Cards and map pins share one number, so "the 3" means the same place in both
+  const mapPins: PlanningMapPin[] = planning.accommodations.flatMap((place, idx) =>
+    place.lat != null && place.lng != null
+      ? [{ id: place.id, number: idx + 1, name: place.name, lat: place.lat, lng: place.lng }]
+      : [],
+  )
+  const showMap = mapPins.length > 0 || planning.destination != null
 
   const voterNames = votes
     .map((vote) => participantById.get(vote.participantId))
@@ -405,6 +438,22 @@ export function PlanningView({
           </>
         )}
 
+        {/* ── map ── */}
+        {showMap && (
+          <>
+            <SheetHeading
+              icon={MapIcon}
+              title={t('map.title')}
+              aside={mapPins.length > 0 ? t('map.hint') : undefined}
+            />
+            <PlanningMap
+              pins={mapPins}
+              destination={planning.destination}
+              onSelect={showPlace}
+            />
+          </>
+        )}
+
         {/* ── accommodation options ── */}
         {planning.accommodations.length > 0 && (
           <>
@@ -422,26 +471,66 @@ export function PlanningView({
                 const limited =
                   place.dateOptionIds.length > 0 &&
                   place.dateOptionIds.length < planning.dateOptions.length
+                const photos = place.photos ?? (place.imageUrl ? [{ url: place.imageUrl, alt: null }] : [])
+                const cover = photos[0]?.url ?? null
+                const onMap = place.lat != null && place.lng != null
+                const href = listingHref(place.url)
                 return (
                   <div
                     key={place.id}
-                    className="rounded-2xl border border-gray-200 dark:border-white/[0.12] overflow-hidden flex flex-col"
+                    id={`place-${place.id}`}
+                    className={`rounded-2xl border overflow-hidden flex flex-col scroll-mt-24 transition-shadow duration-300 ${
+                      highlightId === place.id
+                        ? 'border-primary ring-4 ring-primary/30'
+                        : 'border-gray-200 dark:border-white/[0.12]'
+                    }`}
                   >
-                    {place.imageUrl ? (
-                      <img
-                        src={place.imageUrl}
-                        alt={place.name}
-                        loading="lazy"
-                        className="h-[130px] w-full object-cover"
-                      />
-                    ) : (
-                      <div
-                        className="h-[130px] flex items-center justify-center text-white/80"
-                        style={{ background: PLACEHOLDER_TONES[idx % PLACEHOLDER_TONES.length] }}
-                      >
-                        <Home size={28} aria-hidden="true" />
-                      </div>
-                    )}
+                    <div className="relative">
+                      {cover ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setGallery({
+                              photos: photos.map((photo) => ({
+                                url: photo.url,
+                                alt: photo.alt || place.name,
+                              })),
+                              index: 0,
+                            })
+                          }
+                          aria-label={t('places.openPhotos', { name: place.name })}
+                          className="block w-full"
+                        >
+                          <img
+                            src={cover}
+                            alt={place.name}
+                            loading="lazy"
+                            className="h-[150px] sm:h-[170px] w-full object-cover"
+                          />
+                          {photos.length > 1 && (
+                            <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-full bg-black/60 text-white text-xs font-semibold px-2.5 py-1">
+                              <Camera size={13} aria-hidden="true" />
+                              {t('places.photoCount', { count: photos.length })}
+                            </span>
+                          )}
+                        </button>
+                      ) : (
+                        <div
+                          className="h-[130px] flex items-center justify-center text-white/80"
+                          style={{ background: PLACEHOLDER_TONES[idx % PLACEHOLDER_TONES.length] }}
+                        >
+                          <Home size={28} aria-hidden="true" />
+                        </div>
+                      )}
+                      {onMap && mapPins.length > 0 && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute top-2.5 left-2.5 w-7 h-7 rounded-full bg-primary text-white text-[13px] font-black flex items-center justify-center border-2 border-white shadow-md pointer-events-none"
+                        >
+                          {idx + 1}
+                        </span>
+                      )}
+                    </div>
                     <div className="p-4 sm:px-5 flex flex-col gap-2 flex-1">
                       <div>
                         <div className="font-serif text-[17px] font-bold text-gray-900 dark:text-gray-100">
@@ -482,16 +571,31 @@ export function PlanningView({
                           </span>
                         )}
                       </div>
-                      {place.url && (
-                        <a
-                          href={place.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-primary-dark dark:text-primary-light hover:underline underline-offset-2"
-                        >
-                          {t('places.viewListing')}
-                          <ExternalLink size={13} aria-hidden="true" />
-                        </a>
+                      {(href || onMap) && (
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                          {href && (
+                            <a
+                              href={href}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-primary-dark dark:text-primary-light hover:underline underline-offset-2"
+                            >
+                              {t('places.viewListing')}
+                              <ExternalLink size={13} aria-hidden="true" />
+                            </a>
+                          )}
+                          {onMap && (
+                            <a
+                              href={mapyLink({ lat: place.lat as number, lng: place.lng as number })}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-gray-500 dark:text-slate-400 hover:underline underline-offset-2"
+                            >
+                              <MapPinned size={13} aria-hidden="true" />
+                              {t('places.onMap')}
+                            </a>
+                          )}
+                        </div>
                       )}
                     </div>
                   </div>
@@ -598,6 +702,15 @@ export function PlanningView({
           </button>,
           document.body,
         )}
+
+      {gallery && (
+        <PhotoLightbox
+          photos={gallery.photos}
+          index={gallery.index}
+          onClose={() => setGallery(null)}
+          onNavigate={(index) => setGallery((g) => (g ? { ...g, index } : g))}
+        />
+      )}
 
       {dialogOpen && (
         <PlanningVoteFlow

@@ -706,6 +706,18 @@ export interface TripAccommodationOption {
    */
   image?: (number | null) | Media;
   /**
+   * Gallery behind the card photo: a tap on the card opens all of them. The card photo above stays the cover.
+   */
+  photos?: (number | Media)[] | null;
+  /**
+   * Pin on the planning map, e.g. 54.1712
+   */
+  lat?: number | null;
+  /**
+   * e.g. 15.2845. Both are needed for the pin.
+   */
+  lng?: number | null;
+  /**
    * Date options this place is available for. Empty = available for all of them.
    */
   dateOptions?: (number | TripDateOption)[] | null;
@@ -1940,6 +1952,9 @@ export interface TripAccommodationOptionsSelect<T extends boolean = true> {
   url?: T;
   description?: T;
   image?: T;
+  photos?: T;
+  lat?: T;
+  lng?: T;
   dateOptions?: T;
   updatedAt?: T;
   createdAt?: T;

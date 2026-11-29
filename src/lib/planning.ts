@@ -19,6 +19,11 @@ export interface PlanningAccommodationOption {
   url?: string | null
   description?: string | null
   imageUrl?: string | null
+  /** the gallery behind the card: the cover first, then the extra photos */
+  photos?: Array<{ url: string; alt: string | null }>
+  /** pin on the planning map (both or neither) */
+  lat?: number | null
+  lng?: number | null
   /** empty = available for every date option */
   dateOptionIds: number[]
 }
@@ -44,6 +49,8 @@ export interface PlanningPayload {
   /** the signed-in viewer's vote that could not be confirmed at sign-in
    *  (docs/PRD-planovani.md, "Nepotvrzené hlasy"); null otherwise */
   pendingVote: PendingVoteIntent | null
+  /** the chata's destination (Chata.destinationLat/Lng) for the map, if set */
+  destination?: { lat: number; lng: number; label: string | null } | null
 }
 
 /**

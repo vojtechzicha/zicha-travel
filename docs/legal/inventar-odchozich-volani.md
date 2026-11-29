@@ -38,7 +38,8 @@ souhlasová stránka `/oauth/authorize` používá běžnou `payload-token`.
 | bucket S3 (presigned PUT) | ExpenseComposer upload | soubor účtenky |
 | `lh3.googleusercontent.com` | AlbumMoments (jen přihlášení, chata se sdíleným albem Google Fotek) | IP při načtení náhledů fotek |
 | `cdn.rohlik.cz` | ShoppingView (obrázky produktů v nákupním seznamu, `<img>`) | IP při načtení obrázků; CSP beze změny (`img-src https:`) |
-| Google (Kalendář/Mapy) | až po kliknutí na odkaz | obsah odkazu |
+| `tile.openstreetmap.org` | PlanningMap (mapa ubytování v plánování, `<img>` dlaždice; jen když má chata nebo chalupa souřadnice) | IP, která oblast mapy; CSP beze změny (`img-src https:`) |
+| Google (Kalendář/Mapy), Mapy.com | až po kliknutí na odkaz | obsah odkazu |
 
 Pozadí chat se od blockeru 10 hostují lokálně (fetch-and-store); staré
 externí řádky převede `pnpm backgrounds:selfhost`. Admin fonty jsou v

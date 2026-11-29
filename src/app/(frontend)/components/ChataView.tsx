@@ -315,8 +315,9 @@ export function ChataView({ slug, allowSwitch, initialThemeColor }: ChataViewPro
   }
 
   const { chata, participants, expenses, prepayments, stats } = data
-  // Planning phase: the page IS the poll — the other tabs (and with them
-  // the public participant/finance data) wait until the trip is booked
+  // Planning phase: the page is the poll (plus any custom tabs). The other
+  // tabs, and with them the public participant/finance data, wait until the
+  // trip is booked
   const isPlanning = chata.planningEnabled === true && data.planning != null
   const hasInformation = !isPlanning && chata.informationEnabled === true
   const hasOrganization =
@@ -324,12 +325,16 @@ export function ChataView({ slug, allowSwitch, initialThemeColor }: ChataViewPro
   const hasParticipants = !isPlanning && participants.length > 2
   const hasShopping = !isPlanning && data.shopping != null
   const hasBeer = !isPlanning && data.beer != null
-  const customTabs = isPlanning ? [] : visibleCustomTabs(chata.customTabs)
+  // Custom tabs stay during planning too: the admin's "Okolí" or "Jak se
+  // tam dostat" helps people decide where to go
+  const customTabs = visibleCustomTabs(chata.customTabs)
   // a stale `?tab=` (row deleted, emptied) falls back to the default view
   const activeCustomTab =
     currentView === CUSTOM_TAB_VIEW ? resolveCustomTab(customTabs, customTabId) : null
   const activeView = isPlanning
-    ? 'planning'
+    ? activeCustomTab
+      ? CUSTOM_TAB_VIEW
+      : 'planning'
     : currentView &&
         currentView !== 'planning' &&
         (currentView !== CUSTOM_TAB_VIEW || activeCustomTab) &&

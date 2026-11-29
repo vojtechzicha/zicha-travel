@@ -2,7 +2,7 @@
 
 zicha.travel
 
-Effective from: 14 November 2026 (version 7)
+Effective from: 29 November 2026 (version 8)
 
 ## 1. Who the controller is
 
@@ -219,8 +219,11 @@ sent to it). For signed-in visitors the trip page also shows photo previews
 from the shared Google Photos album; your browser loads those directly from
 Google, which learns your IP address in the process. Product images in the
 shopping list are loaded by your browser directly from Rohlík
-(`cdn.rohlik.cz`), which learns your IP address the same way. Links to Google
-Calendar and Google Maps are opened by you.
+(`cdn.rohlik.cz`), which learns your IP address the same way. The map of the
+places to stay during trip planning is made of OpenStreetMap tiles, which your
+browser loads directly from the OpenStreetMap Foundation's servers; the
+foundation learns your IP address in the process. Links to Google Calendar,
+Google Maps and Mapy.com are opened by you.
 
 Anthropic, which runs the Claude assistant, is left out of the table on
 purpose: it does not work for us. When you connect Claude, you are the one
@@ -423,6 +426,7 @@ Vojtěch Zicha,
 
 | Version | Effective | What changed |
 | --- | --- | --- |
+| 8 | 29 November 2026 | Map of the places to stay during trip planning: your browser loads the map tiles from OpenStreetMap; addition to section 7. |
 | 7 | 14 November 2026 | Claude connection: connecting the Claude assistant to your own account, the connection records and the change log; Anthropic as a service the user chooses; additions to sections 3, 4, 6, 7, 8, 9, 14 and 15. |
 | 6 | 14 October 2026 | Beer order: the kegs and the tap participants pick from the shop's price list, and the order summary for the banker; who chips in for what, and the expense a closed list becomes; additions to sections 3, 4, 6 and 9. |
 | 5 | 13 October 2026 | Shared shopping: the chata's shopping list and its connection to Rohlík through the banker's account; Rohlík as a new recipient, the `rohlik-oauth-state` cookie and additions to sections 3, 4, 6, 7, 9 and 11. |
