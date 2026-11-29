@@ -302,6 +302,8 @@ export interface PendingVoteIntent {
   name: string
   dateOptionIds: number[]
   accommodationOptionIds: number[]
+  /** a place suggested along with the vote, if any */
+  proposal?: StoredProposal | null
   /** why confirmation at sign-in could not finish (null = not tried yet) */
   issue: PendingVoteIssue | null
   /** filed anonymously against an account that already existed: the
@@ -460,4 +462,70 @@ export function suggestNameFromListingUrl(url: string): string | null {
     return text.charAt(0).toLocaleUpperCase('cs') + text.slice(1)
   }
   return null
+}
+
+/** A suggestion as it rides on a pending vote or the OAuth intent cookie. */
+export interface StoredProposal {
+  name: string | null
+  url: string | null
+  locationNote: string | null
+  description: string | null
+}
+
+/**
+ * The optional suggestion that comes with a vote ("Navrhnout jiné místo"
+ * in the vote dialog): null when there is none (no field filled), the
+ * normalized value otherwise. Available dates are always "all": the voter
+ * says when they can come, not when somebody else's cottage is free.
+ */
+export function parseVoteProposal(
+  value: unknown,
+): { ok: true; value: AccommodationProposalInput | null } | { ok: false; error: AccommodationProposalError } {
+  if (value == null || typeof value !== 'object') return { ok: true, value: null }
+  const raw = value as Record<string, unknown>
+  const filled = ['name', 'url', 'locationNote', 'description'].some(
+    (key) => typeof raw[key] === 'string' && (raw[key] as string).trim() !== '',
+  )
+  if (!filled) return { ok: true, value: null }
+  const parsed = parseAccommodationProposal(
+    { name: raw.name, url: raw.url, locationNote: raw.locationNote, description: raw.description },
+    [],
+  )
+  return parsed.ok ? { ok: true, value: parsed.value } : parsed
+}
+
+/** Back from storage, re-checked: what was stored may predate a rule. */
+export function proposalFromStorage(stored: Partial<StoredProposal> | null | undefined): AccommodationProposalInput | null {
+  if (!stored?.name) return null
+  const parsed = parseVoteProposal(stored)
+  return parsed.ok ? parsed.value : null
+}
+
+export function proposalForStorage(value: AccommodationProposalInput | null): StoredProposal {
+  return {
+    name: value?.name ?? null,
+    url: value?.url ?? null,
+    locationNote: value?.locationNote ?? null,
+    description: value?.description ?? null,
+  }
+}
+
+/**
+ * The option a suggestion stands for when the chata already has it (same
+ * link, or same name ignoring case): a double submit, or two people who
+ * found the same listing. Null = it is new.
+ */
+export function existingProposalMatch<T extends { id: number; name: string; url?: string | null }>(
+  options: T[],
+  value: Pick<AccommodationProposalInput, 'name' | 'url'>,
+  exceptId?: number,
+): T | null {
+  const name = value.name.trim().toLowerCase()
+  return (
+    options.find(
+      (option) =>
+        option.id !== exceptId &&
+        ((value.url != null && option.url === value.url) || option.name.trim().toLowerCase() === name),
+    ) ?? null
+  )
 }

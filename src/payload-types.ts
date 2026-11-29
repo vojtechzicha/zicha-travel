@@ -1204,6 +1204,15 @@ export interface PendingVote {
   submissionKey?: string | null;
   dates?: (number | TripDateOption)[] | null;
   accommodations?: (number | TripAccommodationOption)[] | null;
+  /**
+   * A place this voter suggested along with the vote. It is added to the poll once the vote is confirmed.
+   */
+  proposal?: {
+    name?: string | null;
+    url?: string | null;
+    locationNote?: string | null;
+    description?: string | null;
+  };
   confirmedAt?: string | null;
   /**
    * Only the emailed link expires; the row keeps waiting for any other sign-in.
@@ -1991,6 +2000,14 @@ export interface PendingVotesSelect<T extends boolean = true> {
   submissionKey?: T;
   dates?: T;
   accommodations?: T;
+  proposal?:
+    | T
+    | {
+        name?: T;
+        url?: T;
+        locationNote?: T;
+        description?: T;
+      };
   confirmedAt?: T;
   linkExpiresAt?: T;
   linkUsedAt?: T;

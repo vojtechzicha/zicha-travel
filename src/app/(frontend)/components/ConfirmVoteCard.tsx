@@ -24,6 +24,9 @@ interface ConfirmVoteCardProps {
   chataName: string
   dates: string[]
   places: string[]
+  /** a place suggested with the vote: the account holder sees exactly
+   *  what they add to the poll by confirming (no link: it is unverified) */
+  proposal?: { name: string; locationNote: string | null; description: string | null } | null
   /** where the chata page lives on this host ("/" or "/<slug>") */
   pagePath: string
 }
@@ -39,6 +42,7 @@ export function ConfirmVoteCard({
   chataName,
   dates,
   places,
+  proposal = null,
   pagePath,
 }: ConfirmVoteCardProps) {
   const t = useTranslations('planning')
@@ -135,6 +139,20 @@ export function ConfirmVoteCard({
             {places.length > 0 ? places.join(', ') : t('confirm.noPlaces')}
           </span>
         </div>
+        {proposal && (
+          <div className="flex gap-3">
+            <span className="w-24 shrink-0 text-gray-400">{t('confirm.proposal')}</span>
+            <span>
+              <span className="font-semibold">{proposal.name}</span>
+              {proposal.locationNote && (
+                <span className="text-gray-500"> · {proposal.locationNote}</span>
+              )}
+              {proposal.description && (
+                <span className="block text-gray-600 text-[13px] mt-0.5">{proposal.description}</span>
+              )}
+            </span>
+          </div>
+        )}
       </div>
 
       {error && (

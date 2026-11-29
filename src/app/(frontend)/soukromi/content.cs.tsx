@@ -1,5 +1,5 @@
 // Czech content of /soukromi: the full privacy policy, transcribed from
-// docs/legal/zasady-ochrany-osobnich-udaju.cs.md (version 9, effective
+// docs/legal/zasady-ochrany-osobnich-udaju.cs.md (version 10, effective
 // 2026-11-29; the version history section tracks the changes).
 // Edit wording there first, then mirror it here; page.tsx only picks a
 // locale. The one interactive element is the consent button in section 12.
@@ -38,7 +38,7 @@ export default function PrivacyContentCs() {
       isHub
       icon={<ShieldCheck size={44} className="text-primary-light" />}
       title="Zásady zpracování osobních údajů"
-      lead="Služba zicha.travel · Účinnost od 29. 11. 2026 (verze 9)"
+      lead="Služba zicha.travel · Účinnost od 29. 11. 2026 (verze 10)"
     >
       <div className="flex flex-col gap-6">
         <Section id="spravce" title="1. Kdo je správce" icon={<UserCog size={20} />}>
@@ -446,7 +446,8 @@ export default function PrivacyContentCs() {
                 </tr>
                 <tr className="border-b border-gray-100">
                   <td className="py-2.5 pr-4">
-                    nepotvrzené hlasy z plánování (jméno, výběr, účet, který je má potvrdit)
+                    nepotvrzené hlasy z plánování (jméno, výběr, případně navržené ubytování, účet,
+                    který je má potvrdit)
                   </td>
                   <td className="py-2.5">
                     smažeme do 12 měsíců od potvrzení, nejpozději do 12 měsíců od vyúčtování
@@ -594,8 +595,9 @@ export default function PrivacyContentCs() {
                 <tr className="border-b border-gray-100">
                   <td className="py-2.5 pr-4 font-mono text-[13px]">oauth-vote-intent</td>
                   <td className="py-2.5 pr-4">
-                    drží váš hlas z plánování (jméno, termíny, chalupy) během přihlášení přes
-                    Microsoft, Google nebo Apple, které jste spustili z hlasovacího formuláře
+                    drží váš hlas z plánování (jméno, termíny, chalupy, případně navržené
+                    ubytování) během přihlášení přes Microsoft, Google nebo Apple, které jste
+                    spustili z hlasovacího formuláře
                   </td>
                   <td className="py-2.5 pr-4">10 minut, jen po dobu přihlašování</td>
                   <td className="py-2.5">nezbytná</td>
@@ -820,6 +822,13 @@ export default function PrivacyContentCs() {
                 </tr>
               </thead>
               <tbody className="align-top">
+                <tr className="border-b border-gray-100">
+                  <td className="py-2.5 pr-4">10</td>
+                  <td className="py-2.5 pr-4 whitespace-nowrap">29. 11. 2026</td>
+                  <td className="py-2.5">
+                    Navržení ubytování spolu s hlasem i bez přihlášení: navržené místo čeká s nepotvrzeným hlasem a do hlasování přibude až s jeho potvrzením; doplnění kapitol 9 a 11.
+                  </td>
+                </tr>
                 <tr className="border-b border-gray-100">
                   <td className="py-2.5 pr-4">9</td>
                   <td className="py-2.5 pr-4 whitespace-nowrap">29. 11. 2026</td>

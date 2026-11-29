@@ -7,6 +7,7 @@ import { accommodationProposalAdminEmail } from '../lib/planningVoteEmail'
 import {
   MAX_ACCOMMODATION_OPTIONS,
   canEditAccommodation,
+  existingProposalMatch,
   parseAccommodationProposal,
   type AccommodationProposalInput,
 } from '../lib/planning'
@@ -86,11 +87,7 @@ function duplicateOf(
   value: AccommodationProposalInput,
   exceptId?: number,
 ): number | null {
-  const sameName = (a: string) => a.trim().toLowerCase() === value.name.toLowerCase()
-  const hit = places.find(
-    (p) => p.id !== exceptId && ((value.url != null && p.url === value.url) || sameName(p.name)),
-  )
-  return hit?.id ?? null
+  return existingProposalMatch(places, value, exceptId)?.id ?? null
 }
 
 const fields = (value: AccommodationProposalInput) => ({
@@ -232,7 +229,7 @@ export const deleteProposalEndpoint: Endpoint = {
  * own account. Best-effort like the vote heads-up: a lost email never
  * loses the suggestion.
  */
-async function notifyAdminsOfProposal(
+export async function notifyAdminsOfProposal(
   payload: Payload,
   args: {
     chataId: number

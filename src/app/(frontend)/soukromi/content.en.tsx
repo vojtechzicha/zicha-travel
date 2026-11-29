@@ -1,5 +1,5 @@
 // English content of /soukromi: the full privacy policy, transcribed from
-// docs/legal/privacy-policy.en.md (version 9, effective 2026-11-29; the
+// docs/legal/privacy-policy.en.md (version 10, effective 2026-11-29; the
 // version history section tracks the changes). Edit wording
 // there first, then mirror it here; page.tsx only picks a locale. The one
 // interactive element is the consent button in section 12.
@@ -38,7 +38,7 @@ export default function PrivacyContentEn() {
       isHub
       icon={<ShieldCheck size={44} className="text-primary-light" />}
       title="Privacy policy"
-      lead="zicha.travel · Effective from 29 November 2026 (version 9)"
+      lead="zicha.travel · Effective from 29 November 2026 (version 10)"
     >
       <div className="flex flex-col gap-6">
         <Section id="spravce" title="1. Who the controller is" icon={<UserCog size={20} />}>
@@ -454,7 +454,8 @@ export default function PrivacyContentEn() {
                 </tr>
                 <tr className="border-b border-gray-100">
                   <td className="py-2.5 pr-4">
-                    pending planning votes (name, selection, the account meant to confirm it)
+                    pending planning votes (name, selection, any suggested place, the account
+                    meant to confirm it)
                   </td>
                   <td className="py-2.5">
                     deleted within 12 months of confirmation, and within 12 months of the trip
@@ -603,8 +604,8 @@ export default function PrivacyContentEn() {
                 <tr className="border-b border-gray-100">
                   <td className="py-2.5 pr-4 font-mono text-[13px]">oauth-vote-intent</td>
                   <td className="py-2.5 pr-4">
-                    holds your planning vote (name, dates, cottages) during a Microsoft, Google
-                    or Apple sign-in started from the vote form
+                    holds your planning vote (name, dates, cottages, any suggested place) during
+                    a Microsoft, Google or Apple sign-in started from the vote form
                   </td>
                   <td className="py-2.5 pr-4">10 minutes, only while signing in</td>
                   <td className="py-2.5">necessary</td>
@@ -833,6 +834,13 @@ export default function PrivacyContentEn() {
                 </tr>
               </thead>
               <tbody className="align-top">
+                <tr className="border-b border-gray-100">
+                  <td className="py-2.5 pr-4">10</td>
+                  <td className="py-2.5 pr-4 whitespace-nowrap">29 November 2026</td>
+                  <td className="py-2.5">
+                    Suggesting a place to stay along with a vote, also without signing in: the suggestion waits with the pending vote and joins the poll only once the vote is confirmed; additions to sections 9 and 11.
+                  </td>
+                </tr>
                 <tr className="border-b border-gray-100">
                   <td className="py-2.5 pr-4">9</td>
                   <td className="py-2.5 pr-4 whitespace-nowrap">29 November 2026</td>

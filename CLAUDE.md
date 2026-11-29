@@ -257,7 +257,11 @@ A Payload CMS-based expense tracking system for managing group trips and shared 
      link (http(s) only), location, description and dates and stamp
      `proposedBy`; admins get an email. Rules in `src/lib/planning.ts`,
      endpoints in `src/utils/accommodationProposals.ts`, MCP tools
-     `propose_/update_/delete_accommodation`; see the PRD. No map library, CSP
+     `propose_/update_/delete_accommodation`; see the PRD. People not in
+     the trip yet suggest WITH their vote ("Navrhnout jiné místo" in the
+     vote dialog): the suggestion follows the vote's trust path (pending
+     row `proposal` group / OAuth intent cookie) and the option is created
+     only inside `writeVote`, under the vote lock, idempotently. No map library, CSP
      unchanged; the OSM tiles are disclosed in the policy (v8 ch. 7) and
      the outbound-calls inventory. Listing links render only when
      http(s). Anonymous voting creates the account (magic link,

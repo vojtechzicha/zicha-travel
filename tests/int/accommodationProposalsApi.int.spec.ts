@@ -9,6 +9,12 @@ import {
   updateProposalEndpoint,
 } from '@/utils/accommodationProposals'
 import { exportParticipantBundle } from '@/utils/participantRights'
+import {
+  confirmPendingVotesForUser,
+  discardPendingVote,
+  recordVote,
+  upsertPendingVote,
+} from '@/utils/pendingVotes'
 
 // "Navrhnout ubytování" against the real local API: who may suggest, edit
 // and delete places in a planning poll, and that only the whitelisted
@@ -20,6 +26,7 @@ let payload: Payload
 const SLUG = 'vitest-proposals'
 let chata: Chata
 let adminPlace: TripAccommodationOption
+let dateOptionId: number
 const users: Record<string, User> = {}
 const people: Record<string, Participant> = {}
 
@@ -53,6 +60,7 @@ async function removeFixture() {
   const found = existing.docs[0]
   if (found) {
     for (const collection of [
+      'pending-votes',
       'trip-votes',
       'trip-accommodation-options',
       'trip-date-options',
@@ -87,6 +95,9 @@ beforeAll(async () => {
   await mkUser('katka', 'user')
   await mkUser('tomas', 'user')
   await mkUser('outsider', 'user')
+  await mkUser('newcomer', 'user')
+  await mkUser('stranger', 'user')
+  await mkUser('existing', 'user')
 
   chata = await payload.create({
     collection: 'chatas',
@@ -102,11 +113,13 @@ beforeAll(async () => {
       data: { name: `Vitest ${key}`, chata: chata.id, account: users[key].id },
     })
   }
-  await payload.create({
-    collection: 'trip-date-options',
-    depth: 0,
-    data: { chata: chata.id, label: 'Červenec', dateFrom: '2027-07-03', dateTo: '2027-07-13' },
-  })
+  dateOptionId = (
+    await payload.create({
+      collection: 'trip-date-options',
+      depth: 0,
+      data: { chata: chata.id, label: 'Červenec', dateFrom: '2027-07-03', dateTo: '2027-07-13' },
+    })
+  ).id
   adminPlace = await payload.create({
     collection: 'trip-accommodation-options',
     depth: 0,
@@ -225,5 +238,144 @@ describe('propose', () => {
     const katka = await exportParticipantBundle(payload, people.katka.id)
     expect(katka.planningVotes).toEqual([])
     expect(katka.proposedAccommodations).toEqual([])
+  })
+})
+
+describe('a suggestion that rides on a vote (people not in the trip yet)', () => {
+  const places = async (name: string) =>
+    (
+      await payload.find({
+        collection: 'trip-accommodation-options',
+        where: { and: [{ chata: { equals: chata.id } }, { name: { equals: name } }] },
+        depth: 0,
+      })
+    ).docs
+  const proposal = (name: string) => ({
+    name,
+    url: null,
+    locationNote: 'Grzybowo',
+    description: null,
+    dateOptionIds: [] as number[],
+  })
+
+  it('a signed-in newcomer votes and suggests at once: one option, theirs, in their vote', async () => {
+    const result = await recordVote(payload, {
+      chataId: chata.id,
+      user: users.newcomer,
+      name: 'Vitest newcomer',
+      dateOptionIds: [dateOptionId],
+      accommodationOptionIds: [],
+      proposal: proposal('Nováčkův tip'),
+    })
+    expect(result.ok && result.proposalCreated).toBe(true)
+    const [option] = await places('Nováčkův tip')
+    expect(option.proposedBy).toBe(result.ok ? result.participantId : null)
+    expect(result.ok && result.accommodationOptionIds).toContain(option.id)
+    // the same vote again (a second confirmation path) adds nothing
+    const again = await recordVote(payload, {
+      chataId: chata.id,
+      user: users.newcomer,
+      dateOptionIds: [dateOptionId],
+      accommodationOptionIds: [],
+      proposal: proposal('nováčkův TIP'),
+    })
+    expect(again.ok && again.proposalCreated).toBe(false)
+    expect(again.ok && again.accommodationOptionIds).toContain(option.id)
+    expect(await places('Nováčkův tip')).toHaveLength(1)
+  })
+
+  it('a pending vote with a suggestion creates the option only when confirmed, once', async () => {
+    const row = await upsertPendingVote(payload, {
+      chataId: chata.id,
+      userId: users.stranger.id,
+      name: 'Vitest stranger',
+      dateOptionIds: [dateOptionId],
+      accommodationOptionIds: [],
+      proposal: proposal('Cizí tip'),
+      source: 'email',
+      autoConfirm: true,
+    })
+    expect(row.proposal?.name).toBe('Cizí tip')
+    expect(await places('Cizí tip')).toHaveLength(0)
+    // in the export of the account, before confirmation
+    const first = await confirmPendingVotesForUser(payload, users.stranger.id, { chataId: chata.id })
+    expect(first.confirmed).toBe(1)
+    const second = await confirmPendingVotesForUser(payload, users.stranger.id, { chataId: chata.id })
+    expect(second.confirmed).toBe(0)
+    expect(await places('Cizí tip')).toHaveLength(1)
+  })
+
+  it('an untrusted row creates nothing on an ordinary sign-in; a discard leaves nothing', async () => {
+    const row = await upsertPendingVote(payload, {
+      chataId: chata.id,
+      userId: users.existing.id,
+      name: 'Vitest existing',
+      dateOptionIds: [dateOptionId],
+      accommodationOptionIds: [],
+      proposal: proposal('Podvržený tip'),
+      source: 'email',
+      autoConfirm: false,
+    })
+    await confirmPendingVotesForUser(payload, users.existing.id)
+    expect(await places('Podvržený tip')).toHaveLength(0)
+    expect(await discardPendingVote(payload, users.existing.id, row.id)).toBe(true)
+    await confirmPendingVotesForUser(payload, users.existing.id, { pendingVoteId: row.id })
+    expect(await places('Podvržený tip')).toHaveLength(0)
+  })
+
+  it('re-submitting without a suggestion clears the earlier one', async () => {
+    const base = {
+      chataId: chata.id,
+      userId: users.existing.id,
+      name: 'Vitest existing',
+      dateOptionIds: [dateOptionId],
+      accommodationOptionIds: [] as number[],
+      source: 'email' as const,
+      autoConfirm: false,
+    }
+    await upsertPendingVote(payload, { ...base, proposal: proposal('Zrušený tip') })
+    const row = await upsertPendingVote(payload, { ...base, proposal: null })
+    expect(row.proposal?.name ?? null).toBeNull()
+  })
+
+  it('a suggestion the poll already has just ticks it', async () => {
+    const result = await recordVote(payload, {
+      chataId: chata.id,
+      user: users.katka,
+      dateOptionIds: [dateOptionId],
+      accommodationOptionIds: [],
+      proposal: { ...proposal('od SPRÁVCE') },
+    })
+    expect(result.ok && result.proposalCreated).toBe(false)
+    expect(result.ok && result.accommodationOptionIds).toContain(adminPlace.id)
+  })
+
+  it('planning closed: no vote and no option', async () => {
+    await payload.update({
+      collection: 'chatas',
+      id: chata.id,
+      depth: 0,
+      context: { triggerAfterRead: false },
+      data: { planningEnabled: false },
+    })
+    try {
+      const result = await recordVote(payload, {
+        chataId: chata.id,
+        user: users.tomas,
+        dateOptionIds: [dateOptionId],
+        accommodationOptionIds: [],
+        proposal: proposal('Pozdní tip'),
+      })
+      expect(result).toEqual({ ok: false, error: 'planning-closed' })
+      expect(await places('Pozdní tip')).toHaveLength(0)
+    } finally {
+      await payload.update({
+        collection: 'chatas',
+        id: chata.id,
+        depth: 0,
+        context: { triggerAfterRead: false },
+        data: { planningEnabled: true },
+      })
+    }
   })
 })
