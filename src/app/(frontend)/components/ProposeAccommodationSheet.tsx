@@ -99,7 +99,8 @@ export function ProposeAccommodationSheet({
       setError(t('errors.name-required'))
       return
     }
-    if (dateIds.length === 0) {
+    // with no windows yet there is nothing to pick: empty = free in all of them
+    if (allDateIds.length > 0 && dateIds.length === 0) {
       setError(t('errors.no-dates'))
       return
     }
@@ -207,8 +208,12 @@ export function ProposeAccommodationSheet({
         </label>
         <input
           id="propose-url"
-          type="url"
+          // text, not "url": the browser would refuse a bare
+          // "booking.com/…", which the server completes with https://
+          type="text"
           inputMode="url"
+          autoCapitalize="none"
+          spellCheck={false}
           autoComplete="off"
           value={url}
           maxLength={PROPOSAL_LIMITS.url}
