@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   deepScrubParticipants,
+  lockedNamesHiddenFrom,
   scrubLockedStats,
   stripExpenseAttachments,
 } from '@/lib/privacyScrub'
@@ -151,5 +152,27 @@ describe('bankFieldVisibilityFor', () => {
   it('a chata without a banker exposes no bank fields to anonymous viewers', () => {
     const v = bankFieldVisibilityFor({ user: null, chataId: 1, bankerId: null, participants })
     expect(v).toEqual(new Set())
+  })
+})
+
+describe('lockedNamesHiddenFrom', () => {
+  const locked = [
+    { id: 1, name: 'Katka' },
+    { id: 2, name: 'Tomáš' },
+  ]
+
+  it('hides every locked participant from viewers outside the trip', () => {
+    expect(lockedNamesHiddenFrom({ canViewAll: false, ownParticipantCount: 0 }, locked)).toEqual([
+      'Katka',
+      'Tomáš',
+    ])
+  })
+
+  it('hides nothing from a member of the trip (the Přehled table)', () => {
+    expect(lockedNamesHiddenFrom({ canViewAll: false, ownParticipantCount: 1 }, locked)).toEqual([])
+  })
+
+  it('hides nothing from chata admins', () => {
+    expect(lockedNamesHiddenFrom({ canViewAll: true, ownParticipantCount: 0 }, locked)).toEqual([])
   })
 })

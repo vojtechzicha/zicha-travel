@@ -83,7 +83,8 @@ export const financeTools = [
       'your own participants by default) also the line-by-line fair-share breakdown and the ' +
       'private expenses you settle directly with their payer. Debtors send money to the banker; ' +
       'the banker pays the creditors. Figures of people who keep their finances private (their ' +
-      'account has signed in) are withheld unless they are yours or you administer the chata.',
+      'account has signed in) are withheld unless you are on the trip yourself (one of your ' +
+      'participants is in this chata) or you administer the chata.',
     access: 'read',
     input: {
       chata: z.union([z.string(), z.number()]).describe('The chata: id, slug or name.'),

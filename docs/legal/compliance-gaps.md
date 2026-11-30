@@ -127,6 +127,21 @@ decided further:
     connection, its hashed tokens and a 12-month change log are new
     stored data (sections 3, 4, 9); refreshing a connector token counts
     as account activity for the 2-year dormant-account rule.
+16. (2026-11-30) The locked-participants rule (decision 6) withholds a
+    locked participant's balance and breakdown from viewers OUTSIDE the
+    trip only: anonymous visitors and accounts with no participant in
+    that chata. A signed-in member of the chata (an account owning a
+    participant there) gets every participant's figures, so the Přehled
+    table does its job of letting the group check that nobody pays for
+    somebody else. Until now the server also withheld them from members,
+    which was stricter than decision 6 and the policy ("se nepřihlášeným
+    nezobrazuje") and left a member's Přehled showing only themselves.
+    Scoping to members, not every signed-in account, is the narrower
+    reading of "hides behind sign-in". The Finance view's participant
+    selector is unchanged (members open only their own). The published
+    policy already promises exactly this, so neither the markdown nor the
+    /soukromi modules change; the Art. 14 message and the help callout no
+    longer say "only you".
 
 ## Blockers: the documents are false until these are fixed
 

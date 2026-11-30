@@ -293,15 +293,39 @@ describe('reading through the connector = reading on the web', () => {
     expect(finances.data.breakdowns[0].private_expenses.i_owe[0]).toMatchObject({ amount: 450, pay_to: 'Bob' })
   })
 
-  it("withholds the figures of people who keep theirs private, except one's own", async () => {
-    const { data } = await call('alice', 'get_finances', { chata: SLUG })
+  it('withholds the figures of people with an active account from accounts outside the trip', async () => {
+    const { data } = await call('outsider', 'get_finances', { chata: SLUG })
     const names = data.people.map((p: any) => p.name)
     expect(names).toContain('Alice')
     expect(names).toContain('Dan')
     expect(names).not.toContain('Carol')
     expect(data.withheld_people).toContain('Carol')
-    const own = await call('carol', 'get_finances', { chata: SLUG })
-    expect(own.data.people.map((p: any) => p.name)).toContain('Carol')
+  })
+
+  it('the REST chata read follows the same rule', async () => {
+    const read = async (key: string) =>
+      (
+        (await payload.findByID({
+          collection: 'chatas',
+          id: chata.id,
+          depth: 0,
+          overrideAccess: false,
+          user: { ...users[key], collection: 'users' },
+        })) as { _stats?: { participants: Record<string, unknown> } }
+      )._stats?.participants ?? {}
+    expect(Object.keys(await read('alice'))).toEqual(expect.arrayContaining(['Bob', 'Carol']))
+    const outside = await read('outsider')
+    expect(outside.Carol).toBeUndefined()
+    expect(outside.Bob).toBeUndefined()
+    expect(outside.Dan).toBeDefined()
+  })
+
+  it('shows every figure to members of the trip (the Přehled table)', async () => {
+    const { data } = await call('alice', 'get_finances', { chata: SLUG })
+    expect(data.people.map((p: any) => p.name)).toEqual(
+      expect.arrayContaining(['Alice', 'Bob', 'Carol', 'Dan']),
+    )
+    expect(data.withheld_people).toEqual([])
   })
 })
 

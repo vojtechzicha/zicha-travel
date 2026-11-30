@@ -17,7 +17,9 @@ export default function PrehledContentEn() {
             In Finances, below the content, there is a line reading &quot;Numbers not adding up, or
             want to see everything at once?&quot; with the link{' '}
             <strong>Detailed overview of all participants →</strong>. It is open to anyone, even
-            without signing in.
+            without signing in. Anonymous visitors won&apos;t see the columns of people who have
+            signed in before, though. Signed-in people on the trip and the chata admin see every
+            column.
           </p>
           <p className="text-sm text-gray-500">
             The screenshot shows the interface in Czech; the layout is the same in English.

@@ -39,8 +39,9 @@ export default function FinanceContentEn() {
           />
           <Callout>
             The greyed-out names at the end of the list belong to people who have signed in at some
-            point. Only they can see those finances, and only after signing in. Tapping such a name
-            shows a hint about which email to sign in with.
+            point. Only they and the chata admin can open them in Finance. If you&apos;re on the
+            same trip, sign in and you&apos;ll find their numbers in the detailed overview. Tapping
+            such a name shows a hint about which email to sign in with.
           </Callout>
         </Section>
 

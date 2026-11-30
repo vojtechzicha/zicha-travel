@@ -5,6 +5,7 @@ import { canManageChata, isSuperadmin, refId } from '@/lib/access'
 import { type FinanceViewer, type LockedParticipant } from '@/lib/financeAccess'
 import {
   deepScrubParticipants,
+  lockedNamesHiddenFrom,
   scrubLockedStats,
   stripExpenseAttachments,
 } from '@/lib/privacyScrub'
@@ -276,8 +277,9 @@ export async function GET(
     // populated user accounts are flattened back to ids everywhere (depth-2
     // population nests them inside the chata's banker/occupants/riders);
     // receipts are for signed-in eyes; and a locked participant's balance
-    // and breakdown are withheld from viewers who could not open them in
-    // the UI anyway. The debtors/creditors settlement lists stay — "who
+    // and breakdown are withheld from viewers outside the trip (anonymous,
+    // or signed in without a participant here). Members keep them all for
+    // the Přehled table. The debtors/creditors settlement lists stay — "who
     // owes what" is recorded as deliberately public in the compliance gate.
     const bankVisibility = bankFieldVisibilityFor({
       user,
@@ -301,13 +303,13 @@ export async function GET(
     if (!user) {
       stripExpenseAttachments(visibleExpenses as unknown as Array<Record<string, unknown>>)
     }
-    if (!viewer.canViewAll) {
-      const ownIds = new Set(viewer.linkedParticipantIds.map(String))
-      const hiddenNames = lockedInfo
-        .filter((l) => !ownIds.has(String(l.id)))
-        .map((l) => l.name)
-      scrubLockedStats(stats, hiddenNames)
-    }
+    scrubLockedStats(
+      stats,
+      lockedNamesHiddenFrom(
+        { canViewAll: viewer.canViewAll, ownParticipantCount: viewer.linkedParticipantIds.length },
+        lockedInfo,
+      ),
+    )
 
     // Claim state for the "Jsi to ty?" flow (docs/PRD-claim.md): which
     // participants have a PENDING claim (ids only — no accounts or emails

@@ -211,7 +211,10 @@ chata-overview-mode`):
   the fair-share breakdown expanded.
 
 Open to everyone including anonymous visitors (it is the dispute-resolution
-page; participant locking applies only to the Finance selector). Planned
+page). Since compliance decision 6 the server withholds a locked
+participant's columns from viewers outside the trip (anonymous, or signed
+in with no participant in the chata), and the page says how many are
+hidden. Members of the trip and chata admins see every column (decision 16). Planned
 expenses are excluded from the per-expense listing but appear as two
 aggregate rows whenever they exist, so the visible rows always add up to
 the result. Data shaping lives in `src/lib/financeOverview.ts`

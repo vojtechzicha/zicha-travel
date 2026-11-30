@@ -24,6 +24,9 @@ interface FinanceOverviewProps {
   participants: Participant[]
   expenses: Expense[]
   stats: ChataStats
+  /** signed in, but with no participant in this chata — signing in again
+   *  would not reveal the hidden columns */
+  signedIn?: boolean
   onBack?: () => void
 }
 
@@ -61,7 +64,14 @@ function ShareAmount({ cost }: { cost: number }) {
   return <>− {formatCurrency(cost, locale)}</>
 }
 
-export function FinanceOverview({ chata, participants, expenses, stats, onBack }: FinanceOverviewProps) {
+export function FinanceOverview({
+  chata,
+  participants,
+  expenses,
+  stats,
+  signedIn = false,
+  onBack,
+}: FinanceOverviewProps) {
   const t = useTranslations('finance')
   const locale = useLocale() as AppLocale
   // Table is the default on desktop, cards on mobile; a manual switch is
@@ -107,9 +117,10 @@ export function FinanceOverview({ chata, participants, expenses, stats, onBack }
     return buildExpenseRows(actualExpenses, payerLabels, stats)
   }, [actualExpenses, participants, stats])
 
-  // Locked participants' balances are withheld from anonymous responses
-  // server-side (compliance blocker 1) — their columns are simply missing
-  // from the stats. Say so instead of letting sums quietly stop adding up.
+  // Locked participants' balances are withheld server-side from viewers
+  // outside the trip (compliance blocker 1): anonymous visitors and accounts
+  // with no participant here. Their columns are simply missing from the
+  // stats. Say so instead of letting sums quietly stop adding up.
   const hiddenCount = useMemo(
     () => participants.filter((part) => !stats.participants[part.name]).length,
     [participants, stats],
@@ -173,10 +184,16 @@ export function FinanceOverview({ chata, participants, expenses, stats, onBack }
 
       {hiddenCount > 0 && (
         <p className="text-center text-[13px] text-white/80">
-          {t('overview.hiddenLocked', { count: hiddenCount })}{' '}
-          <a href="/login" className="underline underline-offset-2 text-white">
-            {t('overview.hiddenLockedCta')}
-          </a>
+          {signedIn ? (
+            t('overview.hiddenOutsideTrip', { count: hiddenCount })
+          ) : (
+            <>
+              {t('overview.hiddenLocked', { count: hiddenCount })}{' '}
+              <a href="/login" className="underline underline-offset-2 text-white">
+                {t('overview.hiddenLockedCta')}
+              </a>
+            </>
+          )}
         </p>
       )}
 
