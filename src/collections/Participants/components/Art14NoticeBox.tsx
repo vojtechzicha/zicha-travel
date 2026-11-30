@@ -28,7 +28,7 @@ interface ChataInfo {
  * chat. The message is deliberately Czech only (like the claim emails —
  * the audience is the Czech circle) and promises exactly what decision 6
  * allows: the name stays with the trip, signing in once hides the finance
- * detail. The banker variant adds that their payment details are shown
+ * detail from everyone outside the trip (members still see it in Přehled). The banker variant adds that their payment details are shown
  * for settlement.
  */
 export const Art14NoticeBox: React.FC = () => {
@@ -84,9 +84,10 @@ export const Art14NoticeBox: React.FC = () => {
     `${chata?.name ? ` ${chata.name}` : ''}. Na stránce ${chataUrl} je vidět ` +
     `tvoje jméno, společné výdaje a kolik komu vychází zaplatit; stránku vidí ` +
     `každý, kdo má odkaz. Jak s údaji nakládáme: https://zicha.travel/soukromi. ` +
-    `Jestli chceš mít svůj rozpis a zůstatek jen pro sebe, klepni na stránce v ` +
-    `Účastnících u svého jména na „To jsem já“ a jednou se přihlas, detail se ` +
-    `pak nepřihlášeným schová. Jméno u výletu zůstává i tak.` +
+    `Jestli nechceš, aby tvůj rozpis a zůstatek viděl každý s odkazem, klepni na ` +
+    `stránce v Účastnících u svého jména na „To jsem já“ a jednou se přihlas. ` +
+    `Pak je uvidí jen přihlášení lidé z výletu a správce chaty. Jméno u výletu ` +
+    `zůstává i tak.` +
     (isBanker
       ? ' A protože děláš pokladníka, zobrazuje se u vyrovnání i tvoje číslo účtu, aby ti ostatní mohli poslat peníze.'
       : '') +

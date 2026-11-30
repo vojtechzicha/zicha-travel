@@ -15,7 +15,8 @@ export default function PrehledContentCs() {
           <p>
             Ve Financích pod obsahem je řádek „Nesedí ti čísla, nebo chceš vidět všechno
             najednou?“ a v něm odkaz <strong>Podrobný přehled všech účastníků</strong>. Otevřený je
-            komukoli, i bez přihlášení.
+            komukoli, i bez přihlášení. Sloupce lidí, kteří se už někdy přihlásili, ale nepřihlášení
+            neuvidí. Přihlášení lidé z výletu a správce chaty vidí všechny.
           </p>
           <Screenshot
             name="prehled"

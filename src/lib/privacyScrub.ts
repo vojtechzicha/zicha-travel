@@ -8,10 +8,13 @@
 //   The banker's own fields stay public — the anonymous QR settlement needs
 //   them.
 // - A participant whose account has signed in at least once ("locked") has
-//   their per-person balance and breakdown withheld from anonymous
-//   responses. The debtors/creditors settlement lists stay: the compliance
-//   gate records "who owes what" as deliberately visible to anyone with the
-//   link.
+//   their per-person balance and breakdown withheld from viewers outside the
+//   trip: anonymous visitors and accounts with no participant in the chata.
+//   Members (an account with a participant there) and chata admins get every
+//   entry, because the Přehled table exists so the group can check each
+//   other's numbers. The debtors/creditors settlement lists stay: the
+//   compliance gate records "who owes what" as deliberately visible to anyone
+//   with the link.
 // - Receipts and email addresses are never served to anonymous callers.
 //
 // The deep walkers exist because the slug API populates at depth 2: the
@@ -77,6 +80,19 @@ export function deepScrubParticipants(node: unknown, visibility: BankFieldVisibi
     Object.values(obj).forEach(walk)
   }
   walk(node)
+}
+
+/**
+ * Names of the locked participants whose stats entries this viewer must not
+ * receive: none for chata admins and members of the chata (the viewer's
+ * account owns a participant there), all of them for everybody else.
+ */
+export function lockedNamesHiddenFrom(
+  viewer: { canViewAll: boolean; ownParticipantCount: number },
+  locked: ReadonlyArray<{ name: string }>,
+): string[] {
+  if (viewer.canViewAll || viewer.ownParticipantCount > 0) return []
+  return locked.map((l) => l.name)
 }
 
 /**

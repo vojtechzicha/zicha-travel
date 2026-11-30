@@ -426,6 +426,7 @@ export function ChataView({ slug, allowSwitch, initialThemeColor }: ChataViewPro
                 participants={participants}
                 expenses={expenses}
                 stats={stats}
+                signedIn={data.viewer?.authenticated ?? false}
                 onBack={() => handleViewChange('finance')}
               />
             ) : activeView === CUSTOM_TAB_VIEW && activeCustomTab ? (

@@ -1000,8 +1000,11 @@ decision record; the controller's decisions 1–13 there BIND future work):
   (field-level access on Participants + deep scrub in the slug API — the
   banker's own fields stay public for the anonymous settlement QR).
   Receipts (`expense-attachments`) require authentication. Locked
-  participants' balances/breakdowns are withheld server-side from
-  non-admin responses (slug API + Chatas afterRead); debtors/creditors
+  participants' balances/breakdowns are withheld server-side from viewers
+  outside the trip — anonymous, or signed in with no participant in the
+  chata (slug API + Chatas afterRead, rule `lockedNamesHiddenFrom`);
+  members and chata admins get them all for the Přehled table (decision
+  16); debtors/creditors
   settlement lists stay public BY RECORDED DECISION. Emails never leave
   the server anonymously; GraphQL playground is closed in production.
   Acceptance test: `tests/int/apiPrivacy.int.spec.ts`.

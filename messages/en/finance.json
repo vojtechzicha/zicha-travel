@@ -92,7 +92,8 @@
     "cardPlannedFairShare": "Planned fair share:",
     "cardResult": "Result:",
     "hiddenLocked": "{count, plural, one {One participant's finances are} other {{count} participants' finances are}} behind sign-in, so the sums may not add up.",
-    "hiddenLockedCta": "Sign in"
+    "hiddenLockedCta": "Sign in",
+    "hiddenOutsideTrip": "{count, plural, one {One participant's finances are} other {{count} participants' finances are}} visible only to people on this trip, so the sums may not add up."
   },
   "settlement": {
     "copy": "Copy",

@@ -58,6 +58,7 @@
     "chipZeroSum": "Σ výsledků: <strong>{amount} ✓</strong>",
     "hiddenLocked": "{count, plural, one {Finance jednoho účastníka jsou} few {Finance {count} účastníků jsou} other {Finance {count} účastníků jsou}} schované za přihlášením, součty proto nemusí sedět.",
     "hiddenLockedCta": "Přihlásit se",
+    "hiddenOutsideTrip": "{count, plural, one {Finance jednoho účastníka vidí} few {Finance {count} účastníků vidí} other {Finance {count} účastníků vidí}} jen lidé z tohoto výletu, součty proto nemusí sedět.",
     "item": "Položka",
     "sumCheck": "Σ kontrola",
     "paidForOthers": "Zaplaceno za ostatní",

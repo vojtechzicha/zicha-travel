@@ -33,8 +33,9 @@ export default function FinanceContentCs() {
             ]}
           />
           <Callout>
-            Šedivá jména na konci seznamu patří lidem, kteří se už někdy přihlásili. Jejich finance
-            uvidí po přihlášení jen oni. Po klepnutí se ukáže nápověda, jakým e-mailem se hlásit.
+            Šedivá jména na konci seznamu patří lidem, kteří se už někdy přihlásili. Ve financích je
+            otevřou jen oni sami a správce chaty. Pokud s nimi jedeš, jejich čísla po přihlášení
+            najdeš v podrobném přehledu. Po klepnutí se ukáže nápověda, jakým e-mailem se hlásit.
           </Callout>
         </Section>
 
