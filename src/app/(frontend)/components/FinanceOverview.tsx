@@ -289,7 +289,7 @@ function OverviewTable({
   return (
     <GlassCard padding="small" className="w-full">
       <div className="overflow-x-auto rounded-xl">
-        <table className="w-full min-w-[860px] border-separate border-spacing-0 text-[13px]">
+        <table className="w-full min-w-[860px] border-separate border-spacing-0 text-[13px] text-gray-900 dark:text-gray-100">
           <thead>
             <tr>
               <th className={`${labelCell} z-[3] align-bottom text-gray-500 dark:text-slate-400 text-xs font-semibold`}>{t('overview.item')}</th>
