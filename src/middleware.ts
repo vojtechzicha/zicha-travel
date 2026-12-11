@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
+import { isApexHost } from '@/lib/pwa'
 
 // In-memory cache for domain lookups. One hour: a warm instance then skips the
 // /api/domains round-trip entirely for its whole lifetime, which is the only
@@ -71,6 +72,13 @@ export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname
 
   debugLog('Request:', hostname, pathname)
+
+  // The apex is never a chata's own domain: skip the lookup, which would
+  // cost a function invocation plus a database query whenever this
+  // instance's cache and the CDN's are cold (bots keep both cold).
+  if (isApexHost(hostname, process.env.SESSION_COOKIE_DOMAIN)) {
+    return NextResponse.next()
+  }
 
   // Call existing domain resolution API (with cache), targeting this
   // deployment's own origin.

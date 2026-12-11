@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   apexOriginFromCookieDomain,
   buildManifest,
+  isApexHost,
   OFFLINE_PATH,
   PWA_BRIDGE_PATH,
   manualInstallGuide,
@@ -30,6 +31,28 @@ describe('apexOriginFromCookieDomain', () => {
   it('refuses bare labels — a host-only cookie has no apex to bridge to', () => {
     expect(apexOriginFromCookieDomain('localhost')).toBeNull()
     expect(apexOriginFromCookieDomain('.')).toBeNull()
+  })
+})
+
+describe('isApexHost', () => {
+  it('matches the apex and its www form', () => {
+    expect(isApexHost('zicha.travel', '.zicha.travel')).toBe(true)
+    expect(isApexHost('www.zicha.travel', '.zicha.travel')).toBe(true)
+    expect(isApexHost('Zicha.Travel', '.zicha.travel')).toBe(true)
+  })
+
+  it('never matches a chata subdomain or a lookalike host', () => {
+    expect(isApexHost('lipno.zicha.travel', '.zicha.travel')).toBe(false)
+    expect(isApexHost('notzicha.travel', '.zicha.travel')).toBe(false)
+    expect(isApexHost('zicha.travel.example.com', '.zicha.travel')).toBe(false)
+    expect(isApexHost('zicha-travel.vercel.app', '.zicha.travel')).toBe(false)
+    expect(isApexHost('', '.zicha.travel')).toBe(false)
+  })
+
+  it('matches nothing when no apex is configured', () => {
+    expect(isApexHost('zicha.travel', undefined)).toBe(false)
+    expect(isApexHost('zicha.travel', '')).toBe(false)
+    expect(isApexHost('localhost', 'localhost')).toBe(false)
   })
 })
 
