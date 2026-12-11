@@ -38,6 +38,21 @@ export function apexOriginFromCookieDomain(
   return `https://${apex}`
 }
 
+/**
+ * Is this request host the apex itself (or its www form)? The apex always
+ * runs in multi-chata mode, so the middleware answers for it without the
+ * domain lookup. Exact match only: a chata subdomain such as
+ * lipno.zicha.travel must still be looked up, and an unconfigured apex
+ * means "don't know", so every host is looked up as before.
+ */
+export function isApexHost(hostname: string, cookieDomain: string | null | undefined): boolean {
+  const apex = apexOriginFromCookieDomain(cookieDomain)
+  if (!apex) return false
+  const apexHost = new URL(apex).hostname
+  const host = hostname.toLowerCase()
+  return host === apexHost || host === `www.${apexHost}`
+}
+
 export interface ManifestIcon {
   src: string
   sizes: string

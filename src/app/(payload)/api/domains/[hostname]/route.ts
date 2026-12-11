@@ -3,9 +3,9 @@ import config from '@payload-config'
 import { getPayload } from 'payload'
 
 /**
- * The middleware calls this on EVERY page request to map Host → chata, which
- * on Vercel is a second function invocation plus a database query in front of
- * every render. Letting the CDN answer it turns that into an edge cache hit in
+ * The middleware calls this on every page request outside the apex (which it
+ * answers itself, see isApexHost) to map Host → chata, which on Vercel is a
+ * second function invocation plus a database query in front of every render. Letting the CDN answer it turns that into an edge cache hit in
  * the same region the middleware runs in.
  *
  * The trade-off is that adding a domain to a chata takes effect within an hour
@@ -58,8 +58,8 @@ export async function GET(
       )
     }
 
-    // No matching domain found. Cached too — the multi-chata hosts
-    // (zicha.travel and every preview URL) take this branch on every request.
+    // No matching domain found. Cached too — preview URLs and other
+    // multi-chata hosts take this branch on every request.
     return NextResponse.json(
       {
         found: false,
